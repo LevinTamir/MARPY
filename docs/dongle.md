@@ -19,8 +19,9 @@ On the PC you get exactly the same ROS 2 topics as with WiFi or the simulation. 
 
 | Part | Notes | Price |
 |------|-------|-------|
-| ESP32-C3 SuperMini | Recommended. 22.5 x 18 mm, USB-C, no soldering. | about $2 to $3 |
+| Seeed Studio XIAO ESP32-S3 | Recommended. Thumb-sized, USB-C, comes with a clip-on antenna, no soldering. Buy the plain version (not "Sense"), without pre-soldered headers. | about $7.50 |
 | USB-C cable or USB-A to USB-C adapter | Must carry data, not just power. | |
+| *(alternative)* ESP32-C3 SuperMini | Cheaper (about $3), but its tiny antenna gives noticeably less range. | |
 | *(alternative)* any ESP32 dev board | The same kind of board the robot uses works as a dongle too, it is just bigger. | |
 
 A 3D-printed case is optional.
@@ -31,12 +32,13 @@ Both firmwares live in the [marpy_firmware](https://github.com/LevinTamir/marpy_
 
 ```bash
 cd marpy_firmware
+pio run -e dongle_xiao_s3 -t upload   # Seeed XIAO ESP32-S3
+# or one of the alternatives:
 pio run -e dongle_c3 -t upload        # ESP32-C3 SuperMini
-# or, for a spare ESP32 dev board:
-pio run -e dongle_esp32 -t upload
+pio run -e dongle_esp32 -t upload     # spare ESP32 dev board
 ```
 
-If the upload to a C3 SuperMini fails, hold its **BOOT** button, tap **RESET**, release BOOT, and try again.
+Clip the antenna onto the XIAO's small round socket before use. If the upload to a XIAO or C3 SuperMini fails, hold its **BOOT** button, tap **RESET**, release BOOT, and try again.
 
 ## 2. Flash the robot
 
