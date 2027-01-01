@@ -69,7 +69,7 @@ Three details keep this safe and simple:
 |-------|--------------|
 | Launch terminal | `Paired robot A1B2C3. It is remembered from now on.` then `Robot link is up` |
 | Robot serial monitor, before pairing | `not paired yet: put the dongle in pairing mode and hold the robot next to it` |
-| Dongle light | Flickers while the dongle hears the robot |
+| Dongle light, on boards that have one | Flickers while the dongle hears the robot. USB stick boards have no status light. |
 
 ## Pairing the camera
 

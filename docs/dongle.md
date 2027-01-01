@@ -171,7 +171,7 @@ Keep that terminal selected and hold a key to drive:
 | `k` | Stop |
 | `q` / `z` | Increase / decrease all speeds by 10% |
 
-The robot stops about half a second after you release the key. The light on the dongle flickers while it hears the robot.
+The robot stops about half a second after you release the key. On dongle boards with a status light (the XIAO, the C3 SuperMini and the ESP32 dev board), the light flickers while the dongle hears the robot. The USB stick boards have no status light, so watch the launch terminal for `Robot link is up` instead.
 
 If a wheel turns the wrong way, see [Troubleshooting](troubleshooting.md#the-robot-is-connected-but-something-is-wrong).
 
