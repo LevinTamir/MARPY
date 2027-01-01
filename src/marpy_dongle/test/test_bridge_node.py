@@ -106,7 +106,8 @@ def bridge_module(monkeypatch):
     module("geometry_msgs")
     module("geometry_msgs.msg", Twist=msg_class("Twist"))
     module("sensor_msgs")
-    module("sensor_msgs.msg", Imu=msg_class("Imu"), JointState=msg_class("JointState"))
+    module("sensor_msgs.msg", Imu=msg_class("Imu"), JointState=msg_class("JointState"),
+           CompressedImage=msg_class("CompressedImage"), Image=msg_class("Image"))
     module("std_msgs")
     module("std_msgs.msg", Float32MultiArray=msg_class("Float32MultiArray"))
     module("std_srvs")
@@ -255,3 +256,50 @@ def test_pair_service_without_dongle(bridge_module):
     node = bridge_module.DongleBridge()
     response = node.services["~/pair"](None, _Msg())
     assert not response.success and response.message == "No dongle connected."
+
+
+def test_camera_pictures_are_reassembled_and_published(bridge_module):
+    fake = FakeDongle()
+    _Node.params = {"port": fake.device}
+    good = bytes(range(256)) * 20 + b"tail"          # 5124 bytes, includes zeros
+    try:
+        node = bridge_module.DongleBridge()
+        _run(node, 0.5)
+        fake.send_picture(good, frame_id=1)
+        fake.send_picture(good, frame_id=2, skip_chunk=3)   # damaged on the way
+        fake.send_picture(b"second" * 100, frame_id=3)
+        _run(node, 1.3)
+
+        pictures = node.publishers["/camera/image_raw/compressed"].messages
+        assert [m.data for m in pictures] == [good, b"second" * 100]
+        assert pictures[0].format == "jpeg"
+        assert pictures[0].header.frame_id == "camera_optical_frame"
+        _, values = _diagnostics(node)
+        assert values["camera_frames_dropped"] == "1"
+        # Telemetry keeps flowing next to the video.
+        assert len(node.publishers["/joint_states"].messages) >= 15
+    finally:
+        fake.close()
+
+
+def test_camera_picture_is_decoded_and_rotated(bridge_module):
+    cv2 = pytest.importorskip("cv2")
+    np = pytest.importorskip("numpy")
+    fake = FakeDongle()
+    _Node.params = {"port": fake.device}
+    picture = np.zeros((240, 320, 3), np.uint8)
+    picture[:, :160] = (0, 0, 255)
+    jpeg = cv2.imencode(".jpg", picture)[1].tobytes()
+    try:
+        node = bridge_module.DongleBridge()
+        _run(node, 0.4)
+        fake.send_picture(jpeg)
+        _run(node, 0.6)
+        out = node.publishers["/camera/image_raw"].messages
+        assert len(out) == 1
+        # 320x240 turned by the default 90 degrees becomes 240 wide, 320 high.
+        assert (out[0].height, out[0].width) == (320, 240)
+        assert (out[0].encoding, out[0].step) == ("bgr8", 720)
+        assert len(out[0].data) == 320 * 240 * 3
+    finally:
+        fake.close()

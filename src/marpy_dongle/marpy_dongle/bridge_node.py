@@ -11,6 +11,12 @@ Publishes (robot -> PC):
   /joint_states sensor_msgs/JointState       20 Hz
   /imu          sensor_msgs/Imu              50 Hz
   /diagnostics  diagnostic_msgs/DiagnosticArray  link health, 1 Hz
+  /camera/image_raw/compressed  sensor_msgs/CompressedImage  JPEG, as sent by the camera
+  /camera/image_raw             sensor_msgs/Image            decoded and rotated upright
+                                (only if OpenCV is installed)
+
+The camera topics appear only when a camera is paired with the dongle and
+running the dongle ("push") build of the camera firmware.
 
 Services:
   ~/pair    std_srvs/Trigger  pair a new robot or camera (hold it close to the dongle)
@@ -18,6 +24,8 @@ Services:
 
 Parameters:
   port      Serial device of the dongle. Empty (default) = find it automatically.
+  rotate_deg  Rotate the decoded camera image: 0, 90 (default, counter-
+            clockwise), 180 or 270. The camera is mounted sideways on MARPY.
   robot_id  Which robot to talk to: the ID printed on the robot's serial
             console, i.e. the end of its MAC address such as "A1B2C3".
             Empty (default) = the first robot heard.
@@ -37,12 +45,20 @@ import rclpy
 from diagnostic_msgs.msg import DiagnosticArray, DiagnosticStatus, KeyValue
 from geometry_msgs.msg import Twist
 from rclpy.node import Node
-from sensor_msgs.msg import Imu, JointState
+from sensor_msgs.msg import CompressedImage, Image, Imu, JointState
 from std_msgs.msg import Float32MultiArray
 from std_srvs.srv import Trigger
 
 from . import protocol
 from .serial_link import DongleLink, candidate_ports
+
+# OpenCV is only needed to decode camera pictures into /camera/image_raw.
+# Everything else works without it.
+try:
+    import cv2
+    import numpy as np
+except ImportError:
+    cv2 = None
 
 POLL_PERIOD_S = 0.005        # read the serial port at 200 Hz
 HEARTBEAT_PERIOD_S = 0.2     # tell the robot "the PC is here" at 5 Hz
@@ -57,6 +73,8 @@ class DongleBridge(Node):
 
         self.declare_parameter("port", "")
         self.declare_parameter("robot_id", "")
+        self.declare_parameter("rotate_deg", 90)
+        self._rotate_deg = int(self.get_parameter("rotate_deg").value)
         self._port_param = self.get_parameter("port").value
         self._robot_id_param = self.get_parameter("robot_id").value
 
@@ -71,10 +89,16 @@ class DongleBridge(Node):
         self._robot_reachable = False
         self._warned_no_dongle = False
         self._ignored_robots = set()
+        self._video = protocol.VideoAssembler()
+        self._video_count = 0        # pictures since the last diagnostics tick
+        self._video_seen = False
 
         self._joint_pub = self.create_publisher(JointState, "/joint_states", 10)
         self._imu_pub = self.create_publisher(Imu, "/imu", 10)
         self._diag_pub = self.create_publisher(DiagnosticArray, "/diagnostics", 10)
+        self._jpeg_pub = self.create_publisher(
+            CompressedImage, "/camera/image_raw/compressed", 10)
+        self._image_pub = self.create_publisher(Image, "/camera/image_raw", 10)
 
         self.create_subscription(Twist, "/cmd_vel", self._on_cmd_vel, 10)
         self.create_subscription(Float32MultiArray, "/pid_gains", self._on_pid_gains, 10)
@@ -227,6 +251,12 @@ class DongleBridge(Node):
                 f"Paired {protocol.device_kind(frame.payload)} "
                 f"{protocol.robot_id(frame.addr)}. It is remembered from now on.")
             return
+        if frame.type in (protocol.MSG_VIDEO_START, protocol.MSG_VIDEO_DATA,
+                          protocol.MSG_VIDEO_END):
+            jpeg = self._video.feed(frame)
+            if jpeg is not None:
+                self._publish_picture(jpeg)
+            return
         if frame.type not in (protocol.MSG_JOINT_STATE, protocol.MSG_IMU, protocol.MSG_STATUS):
             return
         if not self._accept_robot(frame.addr):
@@ -281,6 +311,40 @@ class DongleBridge(Node):
         else:  # MSG_STATUS
             self._robot_status = protocol.unpack_status(frame.payload)
 
+    # ----------------------------------------------------------------- camera
+
+    def _publish_picture(self, jpeg: bytes):
+        if not self._video_seen:
+            self._video_seen = True
+            self.get_logger().info("Camera video is arriving through the dongle")
+        self._video_count += 1
+        stamp = self.get_clock().now().to_msg()
+
+        compressed = CompressedImage()
+        compressed.header.stamp = stamp
+        compressed.header.frame_id = "camera_optical_frame"
+        compressed.format = "jpeg"
+        compressed.data = jpeg
+        self._jpeg_pub.publish(compressed)
+
+        if cv2 is None:
+            return
+        picture = cv2.imdecode(np.frombuffer(jpeg, dtype=np.uint8), cv2.IMREAD_COLOR)
+        if picture is None:          # damaged JPEG
+            return
+        turn = {90: cv2.ROTATE_90_COUNTERCLOCKWISE, 180: cv2.ROTATE_180,
+                270: cv2.ROTATE_90_CLOCKWISE}.get(self._rotate_deg)
+        if turn is not None:
+            picture = cv2.rotate(picture, turn)
+        image = Image()
+        image.header = compressed.header
+        image.height, image.width = picture.shape[:2]
+        image.encoding = "bgr8"
+        image.is_bigendian = 0
+        image.step = image.width * 3
+        image.data = picture.tobytes()
+        self._image_pub.publish(image)
+
     # ------------------------------------------------------------ diagnostics
 
     def _publish_diagnostics(self):
@@ -310,7 +374,10 @@ class DongleBridge(Node):
             "packets_per_second": str(self._rx_count),
             "packet_loss_percent": f"{loss:.1f}",
             "rssi_at_dongle_dbm": str(self._last_rssi) if self._last_rssi else "unknown",
+            "camera_frames_per_second": str(self._video_count),
+            "camera_frames_dropped": str(self._video.dropped),
         }
+        self._video_count = 0
         if self._robot_status is not None:
             rssi = self._robot_status.cmd_rssi
             values["rssi_at_robot_dbm"] = str(rssi) if rssi else "unknown"

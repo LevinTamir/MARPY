@@ -47,6 +47,16 @@ class FakeDongle:
             seq = self._seq
         os.write(self._master, protocol.encode_frame(msg_type, seq, addr, payload, rssi))
 
+    def send_picture(self, jpeg: bytes, frame_id=1, skip_chunk=None):
+        """Send one camera picture the way the dongle firmware cuts it up."""
+        self._write(protocol.MSG_VIDEO_START, DONGLE_MAC, struct.pack("<HI", frame_id, len(jpeg)))
+        for index, start in enumerate(range(0, len(jpeg), 244)):
+            if index == skip_chunk:
+                continue
+            self._write(protocol.MSG_VIDEO_DATA, DONGLE_MAC,
+                        struct.pack("<H", frame_id) + jpeg[start:start + 244])
+        self._write(protocol.MSG_VIDEO_END, DONGLE_MAC, struct.pack("<H", frame_id))
+
     def inject(self, raw: bytes):
         """Write arbitrary bytes to the PC (e.g. line noise)."""
         os.write(self._master, raw)

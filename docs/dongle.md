@@ -168,6 +168,16 @@ You do not need this section to use the dongle, but it is a nice small example o
 
 The protocol is defined in one commented header, [`lib/marpy_link/marpy_link.h`](https://github.com/LevinTamir/marpy_firmware/blob/main/lib/marpy_link/marpy_link.h), and mirrored in Python in [`marpy_dongle/protocol.py`](../src/marpy_dongle/marpy_dongle/protocol.py).
 
-### What about the camera?
+## Camera through the dongle
 
-The optional ESP32-CAM still uses ordinary WiFi for now. The plan is for the camera to pair with the dongle in the same way and send its video through the dongle's own small private network, so that it too needs no WiFi setup. The dongle already hosts that network and the message formats are defined, but the video path itself is not built yet.
+The optional ESP32-CAM can send its video through the dongle too, so it needs no WiFi setup either. The dongle hosts a small hidden WiFi network of its own; the camera joins it and sends JPEG pictures, and the dongle passes them to the PC over the same USB link.
+
+1. Flash the camera with its dongle build (see the [marpy_cam_firmware](https://github.com/LevinTamir/marpy_cam_firmware) README).
+2. Pair it like the robot: `ros2 run marpy_dongle pair`, with the camera switched on and held next to the dongle.
+3. Launch as usual. The pictures appear on `/camera/image_raw` (decoded and turned upright, needs OpenCV) and `/camera/image_raw/compressed` (the original JPEG).
+
+The camera is mounted sideways on MARPY, so the image is rotated by 90 degrees by default. Change it with the `rotate_deg` parameter of the `marpy_dongle` node (0, 90, 180 or 270).
+
+`ros2 topic echo /diagnostics` shows `camera_frames_per_second`. If the USB link cannot keep up, the camera automatically skips pictures instead of falling behind, so the video stays live at a lower frame rate.
+
+The camera's ordinary WiFi build (MJPEG over HTTP) still exists for people who prefer their home network.

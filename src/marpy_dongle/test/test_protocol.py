@@ -114,3 +114,30 @@ def test_robot_id_matching():
 
 
 GOLDEN_CMD_VEL_FRAME = "090107246f28a1b2c3010103803e0105c0bfd5d300"
+
+
+def _video(msg_type, payload):
+    return protocol.Frame(msg_type, 0, b"\x01" * 6, 0, payload)
+
+
+def test_video_assembler():
+    asm = protocol.VideoAssembler()
+    jpeg = bytes(range(200)) * 3
+    assert asm.feed(_video(protocol.MSG_VIDEO_DATA, b"\x01\x00abc")) is None   # no start yet
+    assert asm.feed(_video(protocol.MSG_VIDEO_START, struct.pack("<HI", 7, len(jpeg)))) is None
+    assert asm.feed(_video(protocol.MSG_VIDEO_DATA, struct.pack("<H", 7) + jpeg[:244])) is None
+    assert asm.feed(_video(protocol.MSG_VIDEO_DATA, struct.pack("<H", 7) + jpeg[244:])) is None
+    assert asm.feed(_video(protocol.MSG_VIDEO_END, struct.pack("<H", 7))) == jpeg
+    assert asm.dropped == 0
+
+    # Too short, wrong id and oversized pictures are dropped, and it recovers.
+    asm.feed(_video(protocol.MSG_VIDEO_START, struct.pack("<HI", 8, 10)))
+    asm.feed(_video(protocol.MSG_VIDEO_DATA, struct.pack("<H", 8) + b"12345"))
+    assert asm.feed(_video(protocol.MSG_VIDEO_END, struct.pack("<H", 8))) is None
+    asm.feed(_video(protocol.MSG_VIDEO_START, struct.pack("<HI", 9, 4)))
+    assert asm.feed(_video(protocol.MSG_VIDEO_DATA, struct.pack("<H", 1) + b"abcd")) is None
+    asm.feed(_video(protocol.MSG_VIDEO_START, struct.pack("<HI", 10, 10**7)))
+    asm.feed(_video(protocol.MSG_VIDEO_START, struct.pack("<HI", 11, 2)))
+    asm.feed(_video(protocol.MSG_VIDEO_DATA, struct.pack("<H", 11) + b"ok"))
+    assert asm.feed(_video(protocol.MSG_VIDEO_END, struct.pack("<H", 11))) == b"ok"
+    assert asm.dropped == 2

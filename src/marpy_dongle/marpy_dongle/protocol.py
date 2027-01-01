@@ -31,6 +31,9 @@ MSG_HEARTBEAT = 0x03    # PC -> robot
 MSG_JOINT_STATE = 0x10  # robot -> PC
 MSG_IMU = 0x11          # robot -> PC
 MSG_STATUS = 0x12       # robot -> PC
+MSG_VIDEO_START = 0x30  # dongle -> PC: uint16 frame id, uint32 JPEG length
+MSG_VIDEO_DATA = 0x31   # dongle -> PC: uint16 frame id, JPEG bytes
+MSG_VIDEO_END = 0x32    # dongle -> PC: uint16 frame id
 MSG_HELLO = 0x70        # PC -> dongle
 MSG_DONGLE_INFO = 0x71  # dongle -> PC
 MSG_PAIR_START = 0x72   # PC -> dongle: 1 byte, seconds to stay in pairing mode
@@ -265,6 +268,67 @@ def pack_pair_start(seconds: int) -> bytes:
 def device_kind(payload: bytes) -> str:
     """Name of the device in a MSG_PAIR_EVENT payload ('robot', 'camera')."""
     return DEVICE_KINDS.get(payload[0], "device") if payload else "device"
+
+
+# --------------------------------------------------------------------------
+# Camera video
+# --------------------------------------------------------------------------
+
+class VideoAssembler:
+    """Puts camera pictures back together.
+
+    The dongle cuts every JPEG picture into small pieces (VIDEO_START, many
+    VIDEO_DATA, VIDEO_END). Feed each video frame to :meth:`feed`; it returns
+    the complete JPEG bytes when a picture is finished and None otherwise.
+    A picture with a missing piece is dropped (counted in ``dropped``): the
+    next one is only a moment away.
+    """
+
+    MAX_LENGTH = 100000
+
+    def __init__(self):
+        self._frame_id = None
+        self._length = 0
+        self._data = bytearray()
+        self.dropped = 0
+
+    def _abandon(self):
+        if self._frame_id is not None:
+            self.dropped += 1
+        self._frame_id = None
+        self._data = bytearray()
+
+    def feed(self, frame: Frame) -> Optional[bytes]:
+        payload = frame.payload
+        if frame.type == MSG_VIDEO_START:
+            self._abandon()                 # previous picture never finished
+            if len(payload) != 6:
+                return None
+            frame_id, length = struct.unpack("<HI", payload)
+            if 0 < length <= self.MAX_LENGTH:
+                self._frame_id, self._length = frame_id, length
+        elif frame.type == MSG_VIDEO_DATA:
+            if self._frame_id is None or len(payload) < 2:
+                return None
+            if struct.unpack("<H", payload[:2])[0] != self._frame_id:
+                self._abandon()
+                return None
+            self._data += payload[2:]
+            if len(self._data) > self._length:
+                self._abandon()
+        elif frame.type == MSG_VIDEO_END:
+            if self._frame_id is None or len(payload) != 2:
+                return None
+            complete = (struct.unpack("<H", payload)[0] == self._frame_id
+                        and len(self._data) == self._length)
+            if not complete:
+                self._abandon()
+                return None
+            jpeg = bytes(self._data)
+            self._frame_id = None
+            self._data = bytearray()
+            return jpeg
+        return None
 
 
 # --------------------------------------------------------------------------
