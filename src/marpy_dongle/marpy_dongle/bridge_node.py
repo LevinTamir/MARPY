@@ -12,11 +12,19 @@ Publishes (robot -> PC):
   /imu          sensor_msgs/Imu              50 Hz
   /diagnostics  diagnostic_msgs/DiagnosticArray  link health, 1 Hz
 
+Services:
+  ~/pair    std_srvs/Trigger  pair a new robot or camera (hold it close to the dongle)
+  ~/forget  std_srvs/Trigger  make the dongle forget every paired board
+
 Parameters:
   port      Serial device of the dongle. Empty (default) = find it automatically.
   robot_id  Which robot to talk to: the ID printed on the robot's serial
             console, i.e. the end of its MAC address such as "A1B2C3".
             Empty (default) = the first robot heard.
+
+A robot has to be paired with the dongle once. A brand-new dongle starts
+pairing by itself; after that, use the ~/pair service or
+`ros2 run marpy_dongle pair`.
 
 These are the same topics the Gazebo simulation provides, so everything
 downstream (odometry, RViz, teleop, your own nodes) works unchanged with the
@@ -31,6 +39,7 @@ from geometry_msgs.msg import Twist
 from rclpy.node import Node
 from sensor_msgs.msg import Imu, JointState
 from std_msgs.msg import Float32MultiArray
+from std_srvs.srv import Trigger
 
 from . import protocol
 from .serial_link import DongleLink, candidate_ports
@@ -39,6 +48,7 @@ POLL_PERIOD_S = 0.005        # read the serial port at 200 Hz
 HEARTBEAT_PERIOD_S = 0.2     # tell the robot "the PC is here" at 5 Hz
 RECONNECT_PERIOD_S = 1.0     # how often to look for an unplugged dongle
 ROBOT_LOST_AFTER_S = 2.0     # no packets for this long = robot out of reach
+PAIRING_SECONDS = 60
 
 
 class DongleBridge(Node):
@@ -69,6 +79,9 @@ class DongleBridge(Node):
         self.create_subscription(Twist, "/cmd_vel", self._on_cmd_vel, 10)
         self.create_subscription(Float32MultiArray, "/pid_gains", self._on_pid_gains, 10)
 
+        self.create_service(Trigger, "~/pair", self._on_pair)
+        self.create_service(Trigger, "~/forget", self._on_forget)
+
         self.create_timer(POLL_PERIOD_S, self._poll)
         self.create_timer(HEARTBEAT_PERIOD_S, self._send_heartbeat)
         self.create_timer(RECONNECT_PERIOD_S, self._connect_if_needed)
@@ -97,6 +110,9 @@ class DongleBridge(Node):
                     f"Dongle speaks link protocol v{link.info.link_version} but this "
                     f"node speaks v{protocol.LINK_VERSION}. Re-flash the dongle and the "
                     "robot from the same marpy_firmware version.")
+            if link.info.paired_count == 0:
+                self.get_logger().info("This dongle has no robot yet.")
+                self._start_pairing()
             return
         if not self._warned_no_dongle:
             self._warned_no_dongle = True
@@ -112,6 +128,44 @@ class DongleBridge(Node):
         self._link = None
         self._robot_reachable = False
         self._last_seq = None
+
+    # --------------------------------------------------------------- pairing
+
+    def _start_pairing(self) -> bool:
+        if self._link is None:
+            return False
+        try:
+            self._link.start_pairing(PAIRING_SECONDS)
+        except OSError as exc:
+            self._drop_link(exc)
+            return False
+        self.get_logger().info(
+            f"Pairing for {PAIRING_SECONDS} s: switch the robot on and hold it "
+            "within about 20 cm of the dongle.")
+        return True
+
+    def _on_pair(self, request, response):
+        response.success = self._start_pairing()
+        response.message = ("Pairing started: hold the board close to the dongle."
+                            if response.success else "No dongle connected.")
+        return response
+
+    def _on_forget(self, request, response):
+        response.success = False
+        response.message = "No dongle connected."
+        if self._link is not None:
+            try:
+                self._link.forget_devices()
+            except OSError as exc:
+                self._drop_link(exc)
+                return response
+            self._robot_addr = None
+            self._robot_reachable = False
+            self._ignored_robots.clear()
+            response.success = True
+            response.message = "Dongle forgot all paired boards."
+            self.get_logger().info(response.message)
+        return response
 
     def _send(self, msg_type, payload=b""):
         """Send a message to our robot. Quietly does nothing until one is known."""
@@ -167,6 +221,12 @@ class DongleBridge(Node):
         return False
 
     def _handle_frame(self, frame: protocol.Frame):
+        if frame.type == protocol.MSG_PAIR_EVENT:
+            self._link.info.paired_count += 1
+            self.get_logger().info(
+                f"Paired {protocol.device_kind(frame.payload)} "
+                f"{protocol.robot_id(frame.addr)}. It is remembered from now on.")
+            return
         if frame.type not in (protocol.MSG_JOINT_STATE, protocol.MSG_IMU, protocol.MSG_STATUS):
             return
         if not self._accept_robot(frame.addr):

@@ -30,7 +30,8 @@ def test_handshake_and_telemetry(dongle):
     assert link is not None
     assert link.addr == DONGLE_MAC
     assert link.info.link_version == protocol.LINK_VERSION
-    assert link.info.channel == 1
+    assert link.info.channel == 6
+    assert link.info.paired_count == 1
 
     frames = _collect(link, 0.4)
     types = {f.type for f in frames}

@@ -90,6 +90,16 @@ class DongleLink:
             pass
         return None
 
+    def start_pairing(self, seconds: int = 60) -> None:
+        """Put the dongle in pairing mode for ``seconds`` (0 stops it)."""
+        self.send(protocol.MSG_PAIR_START, protocol.BROADCAST_ADDR,
+                  protocol.pack_pair_start(seconds))
+
+    def forget_devices(self) -> None:
+        """Make the dongle forget every device it was paired with."""
+        self.send(protocol.MSG_FORGET, protocol.BROADCAST_ADDR)
+        self.info.paired_count = 0
+
     def send(self, msg_type: int, dest: bytes, payload: bytes = b"") -> None:
         """Send one message to the robot with MAC address ``dest``.
 
@@ -154,7 +164,8 @@ def main() -> int:
         print(f"{device}: MARPY dongle {protocol.format_mac(link.addr)}, "
               f"firmware {link.info.fw_version}, "
               f"link protocol v{link.info.link_version}, "
-              f"WiFi channel {link.info.channel}")
+              f"WiFi channel {link.info.channel}, "
+              f"{link.info.paired_count} paired device(s)")
         link.close()
         return 0
     return 1

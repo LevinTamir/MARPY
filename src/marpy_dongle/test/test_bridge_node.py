@@ -70,6 +70,10 @@ class _Node:
     def create_subscription(self, msg_type, topic, callback, qos):
         self.subscriptions[topic] = callback
 
+    def create_service(self, srv_type, name, callback):
+        self.services = getattr(self, "services", {})
+        self.services[name] = callback
+
     def create_timer(self, period, callback):
         self.timers.append((period, callback))
 
@@ -105,6 +109,8 @@ def bridge_module(monkeypatch):
     module("sensor_msgs.msg", Imu=msg_class("Imu"), JointState=msg_class("JointState"))
     module("std_msgs")
     module("std_msgs.msg", Float32MultiArray=msg_class("Float32MultiArray"))
+    module("std_srvs")
+    module("std_srvs.srv", Trigger=msg_class("Trigger"))
 
     monkeypatch.delitem(sys.modules, "marpy_dongle.bridge_node", raising=False)
     return importlib.import_module("marpy_dongle.bridge_node")
@@ -205,3 +211,47 @@ def test_bridge_waits_for_dongle_and_reports_robot_loss(bridge_module):
         assert any("No data from the robot" in text for _, text in node.get_logger().lines)
     finally:
         fake.close()
+
+
+def test_new_dongle_pairs_automatically_then_streams(bridge_module):
+    fake = FakeDongle(paired=False)
+    _Node.params = {"port": fake.device}
+    try:
+        node = bridge_module.DongleBridge()
+        _run(node, 1.3)
+        assert fake.pairing_requests == [60]
+        lines = [text for _, text in node.get_logger().lines]
+        assert any("hold it within about 20 cm" in text for text in lines)
+        assert any("Paired robot A1B2C3" in text for text in lines)
+        assert len(node.publishers["/joint_states"].messages) >= 10
+    finally:
+        fake.close()
+
+
+def test_pair_and_forget_services(bridge_module):
+    fake = FakeDongle()
+    _Node.params = {"port": fake.device}
+    try:
+        node = bridge_module.DongleBridge()
+        _run(node, 0.6)
+        assert fake.pairing_requests == []          # already paired: no auto pairing
+
+        response = node.services["~/forget"](None, _Msg())
+        assert response.success
+        _run(node, 0.3)
+        assert fake.forgets == 1
+
+        response = node.services["~/pair"](None, _Msg())
+        assert response.success
+        _run(node, 0.6)
+        assert fake.pairing_requests == [60]
+        assert any("Paired robot" in text for _, text in node.get_logger().lines)
+    finally:
+        fake.close()
+
+
+def test_pair_service_without_dongle(bridge_module):
+    _Node.params = {"port": "/dev/marpy_test_no_such_port"}
+    node = bridge_module.DongleBridge()
+    response = node.services["~/pair"](None, _Msg())
+    assert not response.success and response.message == "No dongle connected."

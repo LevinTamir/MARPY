@@ -23,6 +23,7 @@ setup(
         "console_scripts": [
             "bridge = marpy_dongle.bridge_node:main",
             "find_dongle = marpy_dongle.serial_link:main",
+            "pair = marpy_dongle.pair:main",
         ],
     },
 )

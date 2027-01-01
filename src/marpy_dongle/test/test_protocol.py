@@ -95,7 +95,7 @@ def test_payload_sizes_match_firmware_structs():
     assert protocol.unpack_joint_state(bytes(20)) is not None
     assert protocol.unpack_imu(bytes(28)) is not None
     assert protocol.unpack_status(bytes(8)) is not None
-    assert protocol.unpack_dongle_info(bytes(4)) is not None
+    assert protocol.unpack_dongle_info(bytes(5)) is not None
     assert protocol.unpack_imu(bytes(27)) is None
 
 

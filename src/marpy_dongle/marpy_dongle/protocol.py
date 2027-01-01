@@ -33,6 +33,11 @@ MSG_IMU = 0x11          # robot -> PC
 MSG_STATUS = 0x12       # robot -> PC
 MSG_HELLO = 0x70        # PC -> dongle
 MSG_DONGLE_INFO = 0x71  # dongle -> PC
+MSG_PAIR_START = 0x72   # PC -> dongle: 1 byte, seconds to stay in pairing mode
+MSG_PAIR_EVENT = 0x73   # dongle -> PC: addr = newly paired device, 1 byte kind
+MSG_FORGET = 0x74       # PC -> dongle: forget every paired device
+
+DEVICE_KINDS = {1: "robot", 2: "camera"}
 
 BROADCAST_ADDR = b"\xff" * 6
 
@@ -46,7 +51,7 @@ _PID_GAINS = struct.Struct("<fff")
 _JOINT_STATE = struct.Struct("<Iffff")
 _IMU = struct.Struct("<Iffffff")
 _STATUS = struct.Struct("<IBBBb")
-_DONGLE_INFO = struct.Struct("<BBBB")
+_DONGLE_INFO = struct.Struct("<BBBBB")
 
 
 # --------------------------------------------------------------------------
@@ -220,6 +225,7 @@ class DongleInfo:
     link_version: int
     fw_version: str
     channel: int
+    paired_count: int       # devices this dongle has been paired with
 
 
 def unpack_joint_state(payload: bytes) -> Optional[JointState]:
@@ -247,8 +253,18 @@ def unpack_status(payload: bytes) -> Optional[Status]:
 def unpack_dongle_info(payload: bytes) -> Optional[DongleInfo]:
     if len(payload) != _DONGLE_INFO.size:
         return None
-    link_version, major, minor, channel = _DONGLE_INFO.unpack(payload)
-    return DongleInfo(link_version, f"{major}.{minor}", channel)
+    link_version, major, minor, channel, paired = _DONGLE_INFO.unpack(payload)
+    return DongleInfo(link_version, f"{major}.{minor}", channel, paired)
+
+
+def pack_pair_start(seconds: int) -> bytes:
+    """Payload for MSG_PAIR_START. 0 leaves pairing mode."""
+    return bytes([max(0, min(255, int(seconds)))])
+
+
+def device_kind(payload: bytes) -> str:
+    """Name of the device in a MSG_PAIR_EVENT payload ('robot', 'camera')."""
+    return DEVICE_KINDS.get(payload[0], "device") if payload else "device"
 
 
 # --------------------------------------------------------------------------

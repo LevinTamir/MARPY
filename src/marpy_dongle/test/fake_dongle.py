@@ -19,13 +19,16 @@ ROBOT_MAC = bytes.fromhex("246f28a1b2c3")
 
 
 class FakeDongle:
-    def __init__(self, robot_mac=ROBOT_MAC, telemetry=True):
+    def __init__(self, robot_mac=ROBOT_MAC, telemetry=True, paired=True):
         self._master, slave = pty.openpty()
         tty.setraw(slave)
         self.device = os.ttyname(slave)
         self._slave = slave
         self.robot_mac = robot_mac
         self.telemetry = telemetry
+        self.paired = paired             # False = brand-new dongle, no robot yet
+        self.pairing_requests = []       # seconds asked for in each PAIR_START
+        self.forgets = 0
         self.sent_to_robot = []          # frames the PC asked us to transmit
         self._seq = 0
         self._stop = threading.Event()
@@ -61,12 +64,25 @@ class FakeDongle:
             for frame in parser.feed(data):
                 if frame.type == protocol.MSG_HELLO:
                     self._write(protocol.MSG_DONGLE_INFO, DONGLE_MAC,
-                                struct.pack("<BBBB", protocol.LINK_VERSION, 1, 0, 1),
+                                struct.pack("<BBBBB", protocol.LINK_VERSION, 1, 1, 6,
+                                            1 if self.paired else 0),
                                 seq=frame.seq)
+                elif frame.type == protocol.MSG_PAIR_START:
+                    self.pairing_requests.append(frame.payload[0])
+                    if frame.payload[0] and not self.paired:
+                        # A robot is "held close": it pairs straight away.
+                        self.paired = True
+                        self._write(protocol.MSG_PAIR_EVENT, self.robot_mac, b"\x01",
+                                    rssi=-30, seq=0)
+                elif frame.type == protocol.MSG_FORGET:
+                    self.forgets += 1
+                    self.paired = False
                 elif frame.type < 0x70:
                     self.sent_to_robot.append(frame)
-            if self.telemetry and time.monotonic() >= next_telemetry:
+            if time.monotonic() >= next_telemetry:
                 next_telemetry += 0.05
+                if not (self.telemetry and self.paired):
+                    continue
                 t_ms += 50
                 self._write(protocol.MSG_JOINT_STATE, self.robot_mac,
                             struct.pack("<Iffff", t_ms, 1.0, 2.0, 0.5, -0.5), rssi=-40)
