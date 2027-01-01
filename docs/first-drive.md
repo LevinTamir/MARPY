@@ -1,6 +1,16 @@
-# First Drive
+# First Drive (WiFi)
 
-In this guide you connect your PC to the real robot and drive it from the keyboard.
+In this guide you connect your PC to the real robot over WiFi and drive it from the keyboard.
+
+If you use the USB dongle, its own guide covers the first drive: see [USB Dongle](dongle.md).
+
+```mermaid
+flowchart LR
+    a["1. Start the<br/>micro-ROS agent"] --> b["2. Switch on<br/>the robot"]
+    b --> c["3. Check the<br/>topics"]
+    c --> d["4. Launch the<br/>MARPY software"]
+    d --> e["5. Drive with<br/>the keyboard"]
+```
 
 ## Before you start
 
@@ -70,22 +80,21 @@ Both wheels should turn forward briefly and then stop. They stop by themselves b
 ## 4. Start the MARPY software (terminal 3)
 
 ```bash
-ros2 launch marpy_bringup real.launch.py
+ros2 launch marpy_bringup real.launch.py camera:=false
 ```
 
-This one command starts four programs:
+Leave out `camera:=false` if your robot has the optional [camera](camera.md).
+
+This one command starts these programs:
 
 | Program | What it does |
 |---------|--------------|
 | `robot_state_publisher` | Publishes the positions of the robot's parts from its model |
 | `odometry_node` | Estimates where the robot is from the wheel rotation |
-| `marpy_cam_bridge` | Receives video from the optional camera |
+| `marpy_cam_bridge` | Receives video from the optional camera. Not started with `camera:=false`. |
 | `rviz2` | Opens RViz, a 3D view of the robot |
 
 The RViz window opens and shows the robot model.
-
-> [!NOTE]
-> If you have no camera, add `camera:=false` to the command: `ros2 launch marpy_bringup real.launch.py camera:=false`. Without it, this terminal prints a `stream error` warning every two seconds, which is harmless.
 
 ## 5. Drive (terminal 4)
 
@@ -125,7 +134,7 @@ docker run -it --rm --net=host microros/micro-ros-agent:jazzy udp4 --port 8888 -
 # Switch on the robot, then:
 
 # Terminal 2: robot software and RViz
-ros2 launch marpy_bringup real.launch.py
+ros2 launch marpy_bringup real.launch.py camera:=false
 
 # Terminal 3: keyboard driving
 ros2 run teleop_twist_keyboard teleop_twist_keyboard

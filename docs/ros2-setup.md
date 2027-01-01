@@ -112,9 +112,9 @@ marpy_localization
 > [!TIP]
 > If a command later fails with `Package 'marpy_...' not found`, the terminal has not sourced the workspace. Run `source ~/marpy_ws/install/setup.bash` and try again.
 
-## 7. Install Docker (real robot only)
+## 7. Install Docker (real robot over WiFi only)
 
-You can skip this step if you only want the simulation.
+You can skip this step if you only want the simulation, or if you use the [USB dongle](dongle.md).
 
 The real robot needs a helper program on the PC, the [micro-ROS agent](concepts.md#micro-ros-and-the-agent). The simplest way to run it is with Docker, which downloads and runs it in one command without installing anything else.
 
@@ -144,7 +144,7 @@ colcon build --symlink-install
 ## Next step
 
 - **Simulation:** go to [Simulation](simulation.md).
-- **Real robot:** go to [First Drive](first-drive.md).
+- **Real robot:** go to [Choose Your Connection](connect.md).
 
 ## Advanced: the development container
 
@@ -154,7 +154,7 @@ It comes with ROS 2 Jazzy, Gazebo and everything MARPY depends on already instal
 
 ```bash
 cd docker
-UID=$(id -u) GID=$(id -g) docker compose up -d --build   # build and start (the first time takes a while)
+env UID=$(id -u) GID=$(id -g) docker compose up -d --build   # build and start (the first time takes a while)
 docker exec -it marpy_ws bash                            # open a terminal inside the container
 ```
 

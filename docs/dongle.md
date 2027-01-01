@@ -1,90 +1,143 @@
-# USB Dongle (drive MARPY without WiFi setup)
+# USB Dongle
 
-The MARPY dongle is a tiny ESP32 board that plugs into your PC. It talks to the robot directly by radio, so you do **not** need a WiFi router, a password in the firmware, your PC's IP address, a firewall rule or the micro-ROS agent.
+The MARPY dongle is a small ESP32 board that plugs into your PC and talks to the robot by radio. With it you do **not** need a WiFi network, a password in the firmware, your PC's IP address, a firewall rule or the micro-ROS agent.
 
+<img src="images/fig_connection_options.svg" width="780" alt="The PC connects by USB to the dongle, which talks to the robot by direct radio"/>
+
+This guide follows option A in the picture. If you have not decided between the dongle and WiFi yet, read [Choose Your Connection](connect.md) first.
+
+> [!IMPORTANT]
+> **Status: not yet tried on real hardware.** The dongle firmware, the robot's dongle build and the PC software are new. The protocol and the PC side pass automated tests against a simulated dongle, but nobody has run the radio link on real boards yet. Expect rough edges, and please [report](https://github.com/LevinTamir/MARPY/issues) how it behaves on yours.
+
+## The whole process at a glance
+
+```mermaid
+flowchart LR
+    a["1. Flash<br/>the dongle"] --> b["2. Flash<br/>the robot"]
+    b --> c["3. Allow<br/>serial ports"]
+    c --> d["4. Build the<br/>workspace"]
+    d --> e["5. Pair<br/>(once)"]
+    e --> f["6. Drive"]
+    f -. "every time after" .-> g(["Plug in, switch on, launch"])
 ```
- your PC                                            the robot
-┌──────────────────────┐   USB   ┌────────┐  radio  ┌─────────────┐
-│ ROS 2 + marpy_dongle ├─────────┤ dongle │ ))) ((( │ ESP32       │
-│ /cmd_vel /joint_states│        └────────┘ ESP-NOW │ motors, IMU │
-│ /imu  RViz  teleop   │                            └─────────────┘
-└──────────────────────┘
-```
 
-On the PC you get exactly the same ROS 2 topics as with WiFi or the simulation. Unplug the dongle and the same launch command starts the Gazebo simulation instead.
-
-> **Status:** the dongle firmware, the robot's dongle build and the PC bridge are new and have not been tried on real hardware yet. The protocol and the PC side are covered by automated tests against a simulated dongle. Please report how it behaves on your boards.
+Steps 1 to 5 are done once. After that, using the robot is: plug in the dongle, switch on the robot, run one launch command.
 
 ## What you need
 
-| Part | Notes | Price |
-|------|-------|-------|
-| Seeed Studio XIAO ESP32-S3 | Recommended. Thumb-sized, USB-C, comes with a clip-on antenna, no soldering. Buy the plain version (not "Sense"), without pre-soldered headers. | about $7.50 |
-| USB-C cable or USB-A to USB-C adapter | Must carry data, not just power. | |
-| *(alternative)* ESP32-C3 SuperMini | Cheaper (about $3), but its tiny antenna gives noticeably less range. | |
-| *(alternative)* any ESP32 dev board | The same kind of board the robot uses works as a dongle too, it is just bigger. | |
+Complete these first:
 
-A 3D-printed case is optional.
+- The robot is [assembled](assembly.md) and [wired](wiring.md).
+- PlatformIO is installed, as described in [Firmware Setup, step 1](firmware-setup.md#1-install-platformio).
+- The [PC Setup](ros2-setup.md) is complete. You do not need Docker for the dongle.
+
+And one extra board for the dongle:
+
+| Board | Build name | Notes |
+|-------|-----------|-------|
+| Seeed Studio XIAO ESP32-S3 | `dongle_xiao_s3` | Thumb-sized, USB-C, comes with a clip-on antenna, no soldering. Buy the plain version (not "Sense") without pre-soldered headers. About $7.50. |
+| Waveshare ESP32-S3-GEEK, or a similar ESP32-S3 USB stick | `dongle_s3_stick` | Plugs straight into the PC like a flash drive, so it needs no cable. The firmware does not drive a status light on these boards. |
+| ESP32-C3 SuperMini | `dongle_c3` | Cheapest (about $3), but its tiny antenna gives less range. |
+| Any ESP32 dev board, like the one on the robot | `dongle_esp32` | Works if you have a spare one. It is just bigger. |
+
+> [!NOTE]
+> The project has not settled on one recommended dongle board yet. The XIAO ESP32-S3 and the Waveshare ESP32-S3-GEEK are being compared. All four builds above exist in the firmware.
+
+You also need a USB **data** cable for the board, unless it plugs in directly. A 3D-printed case is optional.
 
 ## 1. Flash the dongle
 
-Both firmwares live in the [marpy_firmware](https://github.com/LevinTamir/marpy_firmware) repository. Plug **only the dongle board** into your PC, then:
+Both the dongle firmware and the robot firmware live in the [marpy_firmware](https://github.com/LevinTamir/marpy_firmware) repository. One project builds several different firmwares, and you choose which with the `-e` option.
 
 ```bash
-cd marpy_firmware
-pio run -e dongle_xiao_s3 -t upload   # Seeed XIAO ESP32-S3
-# or one of the alternatives:
-pio run -e dongle_c3 -t upload        # ESP32-C3 SuperMini
-pio run -e dongle_esp32 -t upload     # spare ESP32 dev board
+cd ~
+git clone https://github.com/LevinTamir/marpy_firmware.git
+cd ~/marpy_firmware
 ```
 
-Clip the antenna onto the XIAO's small round socket before use. If the upload to a XIAO or C3 SuperMini fails, hold its **BOOT** button, tap **RESET**, release BOOT, and try again.
+Plug **only the dongle board** into your PC. Then run the line for your board in a [PlatformIO terminal](firmware-setup.md#with-the-command-line):
+
+```bash
+pio run -e dongle_xiao_s3 -t upload    # Seeed XIAO ESP32-S3
+pio run -e dongle_s3_stick -t upload   # Waveshare ESP32-S3-GEEK or similar stick
+pio run -e dongle_c3 -t upload         # ESP32-C3 SuperMini
+pio run -e dongle_esp32 -t upload      # spare ESP32 dev board
+```
+
+When it finishes you should see `SUCCESS`.
+
+If you use the XIAO, clip its antenna onto the small round socket on the board before you use it.
+
+> [!TIP]
+> If the upload to a XIAO or a C3 SuperMini fails, put the board in upload mode by hand: hold its **BOOT** button, tap **RESET**, release BOOT, and run the command again.
 
 ## 2. Flash the robot
 
-Unplug the dongle, connect the robot's ESP32 by USB, then:
+> [!CAUTION]
+> Turn the robot's battery switch **off** before you plug in the USB cable. See the [Wiring Guide](wiring.md).
+
+Unplug the dongle. Connect the robot's ESP32 with USB, then run:
 
 ```bash
 pio run -e robot_dongle -t upload
 pio device monitor -b 115200
 ```
 
-You should see lines like these. A new robot is not paired with any dongle yet; that happens in step 4.
+You should see lines like these:
 
 ```
 [Link] robot id A1B2C3 (MAC 24:6F:28:A1:B2:C3)
 [Link] not paired yet: put the dongle in pairing mode and hold the robot next to it
 ```
 
-There is no `wifi_config.h` to fill in for this build.
+Write down the **robot id**. It is the robot's name on the radio link, and you need it only if you ever use two robots with one dongle.
 
-## 3. Let your user open serial ports (once)
+The robot is not paired with a dongle yet. That happens in step 5. There is no `wifi_config.h` file to fill in for this build.
+
+Unplug the USB cable from the robot.
+
+## 3. Allow your user to open serial ports
+
+The PC talks to the dongle through a USB serial port. If you have not done this already during the firmware setup, run:
 
 ```bash
 sudo usermod -aG dialout $USER
 ```
 
-Then log out and back in. (Skip this if you use the Docker setup.)
+Then log out and log back in.
 
-## 4. Pair and drive
+## 4. Build the workspace
 
-Pairing introduces the robot and the dongle to each other. You do it **once**. Both remember it, so afterwards they find each other on every power-up, wherever you are, with no WiFi network involved.
-
-Plug the dongle into the PC, switch the robot on, **hold the robot within about 20 cm of the dongle**, and run:
+If you built the workspace before the dongle software was added, update and build it again:
 
 ```bash
 cd ~/marpy_ws
+git pull
+rosdep install --from-paths src --ignore-src -r -y
 colcon build --symlink-install
 source install/setup.bash
-
-ros2 launch marpy_bringup marpy.launch.py
 ```
 
-In a second terminal:
+Check that the PC can see the dongle. Plug it in and run:
 
 ```bash
-ros2 run teleop_twist_keyboard teleop_twist_keyboard
+ros2 run marpy_dongle find_dongle
 ```
+
+It should report the port the dongle is on, such as `/dev/ttyACM0`.
+
+## 5. Pair the robot with the dongle
+
+**Pairing** introduces the robot and the dongle to each other. You do it once. Both remember it, so afterwards they find each other every time they are switched on, with no network involved. [Pairing](pairing.md) explains what happens and covers every pairing situation.
+
+1. Plug the dongle into the PC.
+2. Switch the robot on.
+3. Hold the robot **within about 20 cm** of the dongle.
+4. Start MARPY:
+
+   ```bash
+   ros2 launch marpy_bringup marpy.launch.py
+   ```
 
 A brand-new dongle starts pairing by itself, so the first launch prints:
 
@@ -95,46 +148,67 @@ A brand-new dongle starts pairing by itself, so the first launch prints:
 [marpy_dongle] Robot link is up
 ```
 
-From then on just plug in, switch on, and launch. The LED on the dongle flickers while it hears the robot.
+RViz opens and shows the robot model.
 
-### Pairing again
+## 6. Drive
 
-| When | What to do |
-|------|------------|
-| You replaced the robot's ESP32 (or added a second robot) | `ros2 run marpy_dongle pair` with the launch file stopped, or `ros2 service call /marpy_dongle/pair std_srvs/srv/Trigger` while it runs. Hold the new board close to the dongle. |
-| You replaced the dongle | Nothing special: a new dongle starts pairing on first launch. The robot accepts a new dongle once it has not heard its old one for ten seconds. |
-| You want the dongle to forget old boards | `ros2 run marpy_dongle pair --forget` |
+For the first test, put the robot on a box so that its **wheels are off the ground**.
 
-Pairing only works at very short range and only while you asked for it, so nobody else's robot gets paired by accident.
-
-### One launch file, real or simulated
-
-`marpy.launch.py` checks whether a dongle is plugged in:
-
-| Situation | What starts |
-|-----------|-------------|
-| Dongle plugged in | Real robot through the dongle, odometry, RViz |
-| No dongle | Gazebo simulation (the robot's digital twin), odometry, RViz |
-
-Your own nodes see the same `/cmd_vel`, `/joint_states`, `/imu` and `/odom` in both cases, so you can develop against the simulation and then plug in the dongle to run the same code on the real robot.
-
-You can also force a mode:
+Open a second terminal and run:
 
 ```bash
-ros2 launch marpy_bringup marpy.launch.py mode:=sim      # always simulate
-ros2 launch marpy_bringup marpy.launch.py mode:=dongle   # real robot, wait for the dongle
-ros2 launch marpy_bringup marpy.launch.py mode:=wifi     # real robot over WiFi + micro-ROS agent
+ros2 run teleop_twist_keyboard teleop_twist_keyboard
 ```
 
-## Several robots in one room
+Keep that terminal selected and hold a key to drive:
 
-Each kit keeps to itself: a robot only listens to the dongle it was paired with, and a dongle only passes on data from its own robots. Every dongle also picks one of three WiFi channels from its serial number, so neighbouring kits usually do not share a channel.
+| Key | Action |
+|-----|--------|
+| `i` | Forward |
+| `,` | Backward |
+| `j` | Turn left |
+| `l` | Turn right |
+| `k` | Stop |
+| `q` / `z` | Increase / decrease all speeds by 10% |
 
-If you pair two robots with one dongle, choose which one to drive:
+The robot stops about half a second after you release the key. The light on the dongle flickers while it hears the robot.
+
+If a wheel turns the wrong way, see [Troubleshooting](troubleshooting.md#the-robot-is-connected-but-something-is-wrong).
+
+## Every time after this
 
 ```bash
-ros2 launch marpy_bringup marpy.launch.py robot_id:=A1B2C3
+# Plug in the dongle and switch on the robot, then:
+
+# Terminal 1
+ros2 launch marpy_bringup marpy.launch.py
+
+# Terminal 2
+ros2 run teleop_twist_keyboard teleop_twist_keyboard
 ```
+
+## One launch file for the real robot and the simulation
+
+`marpy.launch.py` looks for a dongle and decides what to start:
+
+```mermaid
+flowchart TD
+    launch(["ros2 launch marpy_bringup marpy.launch.py"]) --> q{"Is a dongle<br/>plugged in?"}
+    q -- "Yes" --> real["Real robot through the dongle<br/>+ odometry + RViz"]
+    q -- "No" --> sim["Gazebo simulation<br/>+ odometry + RViz"]
+    real --> same(["Same topics either way:<br/>/cmd_vel  /joint_states  /imu  /odom"])
+    sim --> same
+```
+
+Your own nodes see the same topics in both cases. You can write and test code against the simulation, then plug in the dongle and run the same code on the real robot.
+
+You can also choose the mode yourself:
+
+| Command | What starts |
+|---------|-------------|
+| `ros2 launch marpy_bringup marpy.launch.py mode:=sim` | The simulation, even if a dongle is plugged in |
+| `ros2 launch marpy_bringup marpy.launch.py mode:=dongle` | The real robot through the dongle. Waits for the dongle to be plugged in. |
+| `ros2 launch marpy_bringup marpy.launch.py mode:=wifi` | The real robot over WiFi. You start the micro-ROS agent yourself, as in [First Drive](first-drive.md). |
 
 ## Checking the link
 
@@ -144,40 +218,61 @@ ros2 topic echo /diagnostics           # signal strength, packets per second, pa
 ros2 topic hz /imu                     # should be close to 50 Hz
 ```
 
-## Troubleshooting
+## Several robots in one room
 
-| Problem | What to try |
-|---------|-------------|
-| `No MARPY dongle found` | Check the cable carries data. Run `ls /dev/ttyACM* /dev/ttyUSB*` with the dongle plugged in. Make sure you did step 3 and logged out and in again. |
-| Dongle found, but `Waiting for a robot...` forever | Is the robot switched on and flashed with `robot_dongle` (not the WiFi build)? Is it paired with **this** dongle? Run `ros2 run marpy_dongle pair` and hold it close. Were robot and dongle flashed from the same version of marpy_firmware? |
-| Pairing never finds the robot | Hold it closer (the boards almost touching is fine) and check the robot's serial monitor says `not paired yet`. If it is paired with another dongle that is switched on nearby, unplug that dongle. |
-| Jerky driving or high `packet_loss_percent` | Move closer, or move away from a busy WiFi router. You can force another radio channel by adding `-DMARPY_DONGLE_CHANNEL=11` to the dongle's `build_flags` in `platformio.ini` and flashing the dongle again. The robot finds the new channel by itself. |
-| It launched the simulation but I wanted the real robot | The dongle was not detected. Use `mode:=dongle` to see why. |
+Each kit keeps to itself. A robot only listens to the dongle it was paired with, and a dongle only passes on data from its own robots. Each dongle also picks one of three radio channels based on its serial number, so neighbouring kits usually do not share a channel. That makes the dongle a good fit for a classroom.
+
+If you pair two robots with one dongle, choose which one to drive with its robot id:
+
+```bash
+ros2 launch marpy_bringup marpy.launch.py robot_id:=A1B2C3
+```
+
+## If something goes wrong
+
+| Problem | What to do |
+|---------|------------|
+| `No MARPY dongle found` | Check that the cable carries data. Run `ls /dev/ttyACM* /dev/ttyUSB*` with the dongle plugged in. Make sure you did step 3 and logged out and in again. |
+| The dongle is found, but it says `Waiting for a robot...` and nothing more | Check that the robot is switched on and flashed with the `robot_dongle` build, not the WiFi build. Check that it is paired with **this** dongle: run `ros2 run marpy_dongle pair` and hold the robot close. The robot and the dongle must be flashed from the same version of `marpy_firmware`. |
+| Pairing never finds the robot | Hold the boards closer. Almost touching is fine. The robot's serial monitor should say `not paired yet`. If the robot is paired with another dongle that is plugged in nearby, unplug that dongle. |
+| Driving is jerky, or `/diagnostics` shows a high `packet_loss_percent` | Move closer, or move away from a busy WiFi router. You can also change the radio channel: add `-DMARPY_DONGLE_CHANNEL=11` to the dongle's `build_flags` in `platformio.ini` and flash the dongle again. The robot finds the new channel by itself. |
+| `stream error` warnings every two seconds in the launch terminal | They come from the WiFi camera bridge, which the launch file also starts. Add `camera:=false` to the launch command. |
+| The simulation started, but you wanted the real robot | The dongle was not detected. Launch with `mode:=dongle` to see why. |
 
 ## How it works
 
-You do not need this section to use the dongle, but it is a nice small example of a real communication protocol.
+You do not need this section to use the dongle. It is here because the dongle is a small, readable example of a real communication protocol.
 
-- **Radio:** [ESP-NOW](https://docs.espressif.com/projects/esp-idf/en/stable/esp32/api-reference/network/esp_now.html), Espressif's connection-less protocol on the 2.4 GHz WiFi radio. Packets of up to 250 bytes go straight from one ESP32 to another.
-- **Packets:** each one starts with a 4-byte header (a magic byte, protocol version, message type and a counter) followed by a small binary struct. An IMU sample is 28 bytes. At 50 IMU and 20 wheel samples per second the whole link uses about 25 kbit/s.
-- **Dongle:** deliberately simple. It forwards every packet from its own paired devices to the PC over USB, together with the sender's address and signal strength, and transmits whatever the PC hands it. It knows nothing about wheels or IMUs.
-- **Pairing and finding each other:** an unpaired robot hops over the WiFi channels asking to be paired. A dongle in pairing mode answers only a strong (very close) request, and both store each other's address in flash. The dongle then broadcasts a short beacon five times a second; a robot that stops hearing it brakes and hops channels until it finds it again.
-- **USB framing:** packets are wrapped with a CRC-16 checksum and [COBS](https://en.wikipedia.org/wiki/Consistent_Overhead_Byte_Stuffing) encoding, with a zero byte between frames, so the PC can always find where a frame starts.
-- **PC:** the `marpy_dongle` node turns packets into ROS 2 messages and back, and stamps them with the PC's clock.
-- **Safety:** the robot brakes if it receives no `/cmd_vel` for half a second, exactly as with WiFi.
+```mermaid
+flowchart LR
+    subgraph PC["Your PC"]
+        node["marpy_dongle node"]
+        ros["ROS 2 topics"]
+    end
+    subgraph D["Dongle"]
+        fw["Forwards packets<br/>both ways"]
+    end
+    subgraph R["Robot ESP32"]
+        link["Radio link"]
+        ctrl["Motor control,<br/>encoders, IMU"]
+    end
+    ros <--> node
+    node <-->|"USB serial:<br/>COBS frames + CRC-16"| fw
+    fw <-->|"ESP-NOW radio:<br/>small binary packets"| link
+    link <--> ctrl
+```
 
-The protocol is defined in one commented header, [`lib/marpy_link/marpy_link.h`](https://github.com/LevinTamir/marpy_firmware/blob/main/lib/marpy_link/marpy_link.h), and mirrored in Python in [`marpy_dongle/protocol.py`](../src/marpy_dongle/marpy_dongle/protocol.py).
+- **Radio.** The link uses [ESP-NOW](https://docs.espressif.com/projects/esp-idf/en/stable/esp32/api-reference/network/esp_now.html), a protocol from the maker of the ESP32. It uses the 2.4 GHz WiFi radio, but needs no network: packets of up to 250 bytes go straight from one ESP32 to another.
+- **Packets.** Each packet starts with a 4-byte header (a marker byte, the protocol version, the message type and a counter), followed by a small block of binary data. An IMU reading is 28 bytes. With 50 IMU readings and 20 wheel readings per second, the whole link uses about 25 kbit/s.
+- **Dongle.** It is deliberately simple. It passes every packet from its own paired devices to the PC over USB, together with the sender's address and the signal strength, and it transmits whatever the PC gives it. It knows nothing about wheels or IMUs.
+- **Finding each other.** The dongle broadcasts a short beacon five times per second. A robot that stops hearing its dongle brakes, then searches the radio channels until it finds it again.
+- **USB framing.** On the USB cable, each packet gets a CRC-16 checksum and is encoded with [COBS](https://en.wikipedia.org/wiki/Consistent_Overhead_Byte_Stuffing), with a zero byte between packets. That way the PC can always tell where a packet starts and whether it arrived intact.
+- **PC.** The `marpy_dongle` node converts packets to ROS 2 messages and back, and stamps them with the PC's clock.
+- **Safety.** The robot brakes if it receives no speed command for half a second, exactly as with WiFi.
 
-## Camera through the dongle
+The protocol is defined in one commented file, [`lib/marpy_link/marpy_link.h`](https://github.com/LevinTamir/marpy_firmware/blob/main/lib/marpy_link/marpy_link.h), and mirrored in Python in [`marpy_dongle/protocol.py`](../src/marpy_dongle/marpy_dongle/protocol.py).
 
-The optional ESP32-CAM can send its video through the dongle too, so it needs no WiFi setup either. The dongle hosts a small hidden WiFi network of its own; the camera joins it and sends JPEG pictures, and the dongle passes them to the PC over the same USB link.
+## Next step
 
-1. Flash the camera with its dongle build (see the [marpy_cam_firmware](https://github.com/LevinTamir/marpy_cam_firmware) README).
-2. Pair it like the robot: `ros2 run marpy_dongle pair`, with the camera switched on and held next to the dongle.
-3. Launch as usual. The pictures appear on `/camera/image_raw` (decoded and turned upright, needs OpenCV) and `/camera/image_raw/compressed` (the original JPEG).
-
-The camera is mounted sideways on MARPY, so the image is rotated by 90 degrees by default. Change it with the `rotate_deg` parameter of the `marpy_dongle` node (0, 90, 180 or 270).
-
-`ros2 topic echo /diagnostics` shows `camera_frames_per_second`. If the USB link cannot keep up, the camera automatically skips pictures instead of falling behind, so the video stays live at a lower frame rate.
-
-The camera's ordinary WiFi build (MJPEG over HTTP) still exists for people who prefer their home network.
+- [Learn ROS 2 with MARPY](learn.md): exercises to explore what you just built
+- [Camera](camera.md): the optional camera can use the dongle too

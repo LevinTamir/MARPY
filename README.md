@@ -23,6 +23,26 @@ You do not need any robotics or ROS experience. You need to be comfortable typin
 
 ## Pick your path
 
+```mermaid
+flowchart TD
+    start(["Start here"]) --> concepts["How MARPY Works"]
+    concepts --> q{"Do you have<br/>the hardware?"}
+    q -- "Not yet" --> pc1["PC Setup"]
+    pc1 --> sim["Simulation"]
+    sim --> learn["Learn ROS 2 with MARPY"]
+    q -- "Yes, or ordering it" --> bom["Bill of Materials"]
+    bom --> asm["Assembly"]
+    asm --> wire["Wiring"]
+    wire --> pc2["PC Setup"]
+    pc2 --> conn{"Choose Your<br/>Connection"}
+    conn -- "USB dongle" --> dongle["USB Dongle guide"]
+    conn -- "WiFi" --> fw["Firmware Setup"]
+    fw --> drive["First Drive"]
+    dongle --> learn
+    drive --> learn
+    learn --> cam["Optional: Camera"]
+```
+
 You can follow either path on its own. Many people start with the simulation while they wait for parts to arrive.
 
 ### Path A: Try it in simulation (no hardware)
@@ -42,14 +62,18 @@ You can follow either path on its own. Many people start with the simulation whi
 | 2 | [Bill of Materials](docs/bom.md) | Buy the parts and print the chassis |
 | 3 | [Assembly](docs/assembly.md) | Build the robot |
 | 4 | [Wiring](docs/wiring.md) | Connect the electronics |
-| 5 | [Firmware Setup](docs/firmware-setup.md) | Put the MARPY program on the ESP32 |
-| 6 | [PC Setup](docs/ros2-setup.md) | Install ROS 2 and build this workspace |
-| 7 | [First Drive](docs/first-drive.md) | Connect to the robot and drive it from your keyboard |
+| 5 | [PC Setup](docs/ros2-setup.md) | Install ROS 2 and build this workspace |
+| 6 | [Choose Your Connection](docs/connect.md) | Decide how the PC talks to the robot: USB dongle or WiFi |
+| 7a | [USB Dongle](docs/dongle.md) | Flash the dongle and the robot, pair them once, and drive. No network setup. |
+| 7b | [Firmware Setup](docs/firmware-setup.md), then [First Drive](docs/first-drive.md) | Put your WiFi details on the robot, start the micro-ROS agent, and drive |
 | 8 | [Learn ROS 2 with MARPY](docs/learn.md) | Hands-on exercises |
 | Optional | [Camera](docs/camera.md) | Add an ESP32-CAM and see video in RViz |
 | Optional | [USB Dongle](docs/dongle.md) | Drive the robot through a USB dongle, with no Wi-Fi setup (new, not yet tried on hardware) |
 
 Stuck on a step? See [Troubleshooting](docs/troubleshooting.md).
+
+> [!NOTE]
+> The USB dongle, pairing and the camera through the dongle are new and have not been tried on real hardware yet. The WiFi path is the one tested on a real robot.
 
 ## Demos
 
@@ -72,7 +96,9 @@ Stuck on a step? See [Troubleshooting](docs/troubleshooting.md).
 
 - The parts in the [Bill of Materials](docs/bom.md) and access to a 3D printer
 - [PlatformIO](https://platformio.org/), the tool that puts the firmware on the ESP32 (covered in [Firmware Setup](docs/firmware-setup.md))
-- A 2.4 GHz WiFi network that both the PC and the robot can join. A phone hotspot works well (verified on iOS). The ESP32 cannot use 5 GHz networks, so make sure the hotspot is set to 2.4 GHz.
+- A way for the PC to reach the robot, which you pick in [Choose Your Connection](docs/connect.md):
+  - a **USB dongle**, a second small ESP32 board that plugs into the PC, or
+  - a **2.4 GHz WiFi network** that both the PC and the robot can join. A phone hotspot works well (verified on iOS). The ESP32 cannot use 5 GHz networks.
 
 ## How it fits together
 
@@ -80,7 +106,7 @@ Stuck on a step? See [Troubleshooting](docs/troubleshooting.md).
 flowchart LR
     subgraph PC["Your PC (Ubuntu 24.04, ROS 2 Jazzy)"]
         teleop["Keyboard teleop"]
-        agent["micro-ROS agent"]
+        link["Link to the robot<br/>(dongle node or<br/>micro-ROS agent)"]
         odom["Odometry node"]
         rviz["RViz"]
     end
@@ -89,15 +115,15 @@ flowchart LR
         motors["Motors and encoders"]
         imu["IMU"]
     end
-    teleop -- "/cmd_vel" --> agent
-    agent <-->|"WiFi"| esp
+    teleop -- "/cmd_vel" --> link
+    link <-->|"radio"| esp
     esp --> motors
     imu --> esp
-    agent -- "/joint_states, /imu" --> odom
+    link -- "/joint_states, /imu" --> odom
     odom -- "/odom" --> rviz
 ```
 
-Your keyboard produces speed commands on a ROS 2 topic called `/cmd_vel`. The micro-ROS agent passes them over WiFi to the ESP32, which drives the motors. The ESP32 sends wheel positions and IMU readings back, and a node on the PC turns the wheel positions into an estimate of where the robot is. In simulation, Gazebo takes the place of the robot and everything on the PC side stays the same.
+Your keyboard produces speed commands on a ROS 2 topic called `/cmd_vel`. They travel by radio to the ESP32, which drives the motors. The ESP32 sends wheel positions and IMU readings back, and a node on the PC turns the wheel positions into an estimate of where the robot is. In simulation, Gazebo takes the place of the robot and everything else on the PC stays the same.
 
 [How MARPY Works](docs/concepts.md) explains each piece in plain language.
 
@@ -111,9 +137,12 @@ marpy_ws/
 │   ├── bom.md               ← Bill of materials and purchase links
 │   ├── assembly.md          ← Step-by-step build guide
 │   ├── wiring.md            ← Wiring diagram and pin tables
-│   ├── firmware-setup.md    ← Flash the ESP32
 │   ├── ros2-setup.md        ← Install ROS 2 and build the workspace
-│   ├── first-drive.md       ← Connect to the real robot and drive it
+│   ├── connect.md           ← Choose between the USB dongle and WiFi
+│   ├── dongle.md            ← USB dongle: flash, pair and drive
+│   ├── pairing.md           ← How pairing works, and every pairing situation
+│   ├── firmware-setup.md    ← WiFi: flash the ESP32
+│   ├── first-drive.md       ← WiFi: connect to the robot and drive it
 │   ├── simulation.md        ← Run MARPY in Gazebo
 │   ├── learn.md             ← Hands-on ROS 2 exercises
 │   ├── camera.md            ← Optional ESP32-CAM
@@ -123,6 +152,7 @@ marpy_ws/
 │   ├── marpy_description/   ← Robot model (URDF), meshes, Gazebo world, RViz config
 │   ├── marpy_localization/  ← Wheel odometry node
 │   ├── marpy_cam_bridge/    ← Turns the camera's video stream into a ROS 2 image topic
+│   ├── marpy_dongle/        ← PC side of the USB dongle link
 │   └── marpy_bringup/       ← Launch files for the simulation and the real robot
 └── docker/
     ├── docker-compose.yml   ← micro-ROS agent and a ROS 2 development container
@@ -134,8 +164,8 @@ marpy_ws/
 
 The programs that run on the robot's microcontrollers live in two separate repositories:
 
-- **[marpy_firmware](https://github.com/LevinTamir/marpy_firmware)**: the ESP32 drive controller. It runs micro-ROS, controls the motors, and reads the encoders and the IMU.
-- **[marpy_cam_firmware](https://github.com/LevinTamir/marpy_cam_firmware)** *(optional)*: the ESP32-CAM. It serves a video stream over HTTP, which the `marpy_cam_bridge` node republishes as a ROS 2 image topic.
+- **[marpy_firmware](https://github.com/LevinTamir/marpy_firmware)**: the ESP32 drive controller. It controls the motors, reads the encoders and the IMU, and talks to the PC through the dongle or over WiFi with micro-ROS. The firmware for the USB dongle is in the same repository.
+- **[marpy_cam_firmware](https://github.com/LevinTamir/marpy_cam_firmware)** *(optional)*: the ESP32-CAM. It sends video through the dongle or over WiFi, and the PC publishes it as a ROS 2 image topic.
 
 ## Contributing
 

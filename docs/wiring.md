@@ -98,4 +98,4 @@ Before powering on, verify:
 
 ## Next Step
 
-With all wiring complete, proceed to the [Firmware Setup](firmware-setup.md) to flash the firmware onto the ESP32.
+With all wiring complete, do the [PC Setup](ros2-setup.md) if you have not yet, then [choose your connection](connect.md) and flash the firmware.

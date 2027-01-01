@@ -20,6 +20,7 @@ Not sure what a part is for? [How MARPY Works](concepts.md#the-hardware) explain
 | 10 | Jumper Wires | 1 kit | ~$3 | [Amazon](https://www.amazon.com/dp/B077NH83CJ) |
 | 11 | Micro-USB Cable (for flashing ESP32) | 1 | ~$2 | [Amazon](https://www.amazon.com/dp/B013G4EAEI) |
 | 12 *(optional)* | ESP32-CAM with OV2640 Camera, for the [camera add-on](camera.md) | 1 | ~$9 | [AliExpress](https://www.aliexpress.com/item/1005006341099716.html) |
+| *(optional)* | A second small ESP32 board, for the [USB dongle](dongle.md) | 1 | ~$3-8 | See the [board table](dongle.md#what-you-need) |
 
 ## Hardware / Fasteners
 

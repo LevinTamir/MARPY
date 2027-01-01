@@ -1,0 +1,46 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 780 360" width="780" height="360" role="img" aria-label="One odometry step" font-family="-apple-system, Segoe UI, Helvetica, Arial, sans-serif">
+<defs>
+<marker id="ab" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#2563eb"/></marker>
+<marker id="ao" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#ea580c"/></marker>
+<marker id="ag" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#16a34a"/></marker>
+<marker id="ak" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#1f2937"/></marker>
+</defs>
+<rect x="1" y="1" width="778" height="358" rx="14" fill="#ffffff" stroke="#e5e7eb"/>
+<text x="390.0" y="34" font-size="18" fill="#1f2937" text-anchor="middle" font-weight="600">One odometry step</text>
+<path d="M200,270 A260,260 0 0 0 153.0,120.9" fill="none" stroke="#ea580c" stroke-width="3" stroke-dasharray="7 6"/>
+<path d="M155,270 A215,215 0 0 0 116.1,146.7" fill="none" stroke="#2563eb" stroke-width="3"/>
+<path d="M245,270 A305,305 0 0 0 189.8,95.1" fill="none" stroke="#2563eb" stroke-width="3"/>
+<g opacity="0.45"><g transform="translate(200,270) rotate(0)">
+<rect x="-38" y="-50" width="76" height="100" rx="14" fill="#dbeafe" stroke="#1f2937" stroke-width="2"/>
+<rect x="-52" y="-34" width="14" height="44" rx="4" fill="#1f2937"/>
+<rect x="38" y="-34" width="14" height="44" rx="4" fill="#1f2937"/>
+<circle cx="0" cy="36" r="7" fill="#ffffff" stroke="#1f2937" stroke-width="2"/>
+<path d="M-8,-36 L0,-46 L8,-36" fill="none" stroke="#1f2937" stroke-width="2"/>
+</g>
+</g><g transform="translate(152.97953151513786,120.87012654872802) rotate(-35)">
+<rect x="-38" y="-50" width="76" height="100" rx="14" fill="#dbeafe" stroke="#1f2937" stroke-width="2"/>
+<rect x="-52" y="-34" width="14" height="44" rx="4" fill="#1f2937"/>
+<rect x="38" y="-34" width="14" height="44" rx="4" fill="#1f2937"/>
+<circle cx="0" cy="36" r="7" fill="#ffffff" stroke="#1f2937" stroke-width="2"/>
+<path d="M-8,-36 L0,-46 L8,-36" fill="none" stroke="#1f2937" stroke-width="2"/>
+</g>
+<text x="264" y="210" font-size="14" fill="#2563eb" text-anchor="start" font-weight="600">d_right</text>
+<text x="122" y="190" font-size="14" fill="#2563eb" text-anchor="end" font-weight="600">d_left</text>
+<text x="206" y="348" font-size="13" fill="#6b7280" text-anchor="middle" font-weight="normal">before</text>
+<text x="222.97953151513786" y="90.87012654872802" font-size="13" fill="#6b7280" text-anchor="start" font-weight="normal">after</text>
+<line x1="153.0" y1="120.9" x2="153.0" y2="25.9" stroke="#6b7280" stroke-width="1.5" stroke-dasharray="4 4"/>
+<line x1="153.0" y1="120.9" x2="98.5" y2="43.1" stroke="#16a34a" stroke-width="3" marker-end="url(#ag)"/>
+<text x="138.97953151513786" y="16.870126548728024" font-size="13" fill="#16a34a" text-anchor="end" font-weight="600">turn</text>
+<rect x="430" y="70" width="320" height="250" rx="10" fill="#f3f4f6"/>
+<circle cx="454" cy="95" r="11" fill="#1f2937"/><text x="454" y="100" font-size="13" fill="#ffffff" text-anchor="middle" font-weight="600">1</text>
+<text x="474" y="100" font-size="14" fill="#1f2937" text-anchor="start" font-weight="600">Distance each wheel rolled</text>
+<text x="474" y="126" font-size="13" fill="#2563eb" text-anchor="start" font-weight="normal">d = change in wheel angle × wheel radius</text>
+<circle cx="454" cy="159" r="11" fill="#1f2937"/><text x="454" y="164" font-size="13" fill="#ffffff" text-anchor="middle" font-weight="600">2</text>
+<text x="474" y="164" font-size="14" fill="#1f2937" text-anchor="start" font-weight="600">Distance the robot moved</text>
+<text x="474" y="190" font-size="13" fill="#ea580c" text-anchor="start" font-weight="normal">step = (d_right + d_left) / 2</text>
+<circle cx="454" cy="223" r="11" fill="#1f2937"/><text x="454" y="228" font-size="13" fill="#ffffff" text-anchor="middle" font-weight="600">3</text>
+<text x="474" y="228" font-size="14" fill="#1f2937" text-anchor="start" font-weight="600">How much the robot turned</text>
+<text x="474" y="254" font-size="13" fill="#16a34a" text-anchor="start" font-weight="normal">turn = (d_right − d_left) / wheel separation</text>
+<circle cx="454" cy="287" r="11" fill="#1f2937"/><text x="454" y="292" font-size="13" fill="#ffffff" text-anchor="middle" font-weight="600">4</text>
+<text x="474" y="292" font-size="14" fill="#1f2937" text-anchor="start" font-weight="600">Add the step to the position so far</text>
+</svg>

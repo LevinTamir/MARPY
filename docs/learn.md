@@ -2,7 +2,7 @@
 
 Driving the robot with the keyboard is the start. These exercises show you what is going on underneath, using the standard ROS 2 tools that work on any robot.
 
-Every exercise works in the [simulation](simulation.md) and on the [real robot](first-drive.md), unless its title says otherwise. If a word is new, look it up in [How MARPY Works](concepts.md).
+Every exercise works in the [simulation](simulation.md) and on the real robot, unless its title says otherwise. If a word is new, look it up in [How MARPY Works](concepts.md).
 
 ## Before each session
 
@@ -14,14 +14,20 @@ Start MARPY, either simulated or real, and leave it running.
 ros2 launch marpy_bringup sim.launch.py
 ```
 
-**Real robot:**
+**Real robot with the USB dongle:** plug in the dongle, switch on the robot, then:
+
+```bash
+ros2 launch marpy_bringup marpy.launch.py
+```
+
+**Real robot over WiFi:**
 
 ```bash
 # Terminal 1
 docker run -it --rm --net=host microros/micro-ros-agent:jazzy udp4 --port 8888 -v6
 
 # Terminal 2, after switching on the robot
-ros2 launch marpy_bringup real.launch.py
+ros2 launch marpy_bringup real.launch.py camera:=false
 ```
 
 Type the commands for the exercises in a new terminal.
@@ -231,7 +237,8 @@ The MARPY code is small on purpose. Now that you know what each part does, read 
 
 | File | What to look for |
 |------|------------------|
-| [odometry_node.py](../src/marpy_localization/marpy_localization/odometry_node.py) | The differential-drive calculation in `joint_states_cb` |
+| [diff_drive.py](../src/marpy_localization/marpy_localization/diff_drive.py) | The differential-drive calculation, in the `update` function |
+| [odometry_node.py](../src/marpy_localization/marpy_localization/odometry_node.py) | How a node subscribes to `/joint_states` and publishes `/odom` and TF |
 | [real.launch.py](../src/marpy_bringup/launch/real.launch.py) | How one file starts four nodes |
 | [sim.launch.py](../src/marpy_bringup/launch/sim.launch.py) | What is different in simulation, and what is the same |
 | [marpy.xacro](../src/marpy_description/urdf/marpy.xacro) | How links and joints describe the robot |

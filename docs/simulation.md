@@ -25,6 +25,9 @@ sudo apt install -y \
 ros2 launch marpy_bringup sim.launch.py
 ```
 
+> [!TIP]
+> `ros2 launch marpy_bringup marpy.launch.py` starts the same simulation whenever no [USB dongle](dongle.md) is plugged in. With a dongle plugged in, it drives the real robot instead.
+
 Two windows open:
 
 - **Gazebo** shows the simulated world, with MARPY standing on an empty floor. This plays the part of the real robot.
