@@ -1,130 +1,168 @@
 # Firmware Setup (ESP32)
 
-This guide walks you through flashing the micro-ROS base firmware (drive controller) onto the ESP32. Make sure you've completed the [Assembly](assembly.md) and [Wiring](wiring.md) first.
+The **firmware** is the program that runs on the robot's ESP32. In this guide you copy it onto the ESP32, which is called **flashing**. Complete the [Assembly](assembly.md) and [Wiring](wiring.md) first.
 
-The MARPY firmware lives in two repos, each a self-contained PlatformIO project:
+> [!CAUTION]
+> **Turn the robot's battery switch OFF before you plug in the USB cable.** With both connected, battery power can flow back into your PC's USB port and damage it. See the [Wiring Guide](wiring.md).
 
-- [marpy_firmware](https://github.com/LevinTamir/marpy_firmware) (this guide): ESP32 drive controller, publishes `/joint_states` and `/imu`, subscribes to `/cmd_vel`.
-- [marpy_cam_firmware](https://github.com/LevinTamir/marpy_cam_firmware): optional ESP32-CAM vision firmware that serves an MJPEG HTTP stream. See its README for setup; it does not use micro-ROS.
+MARPY has two firmware projects:
 
-## What is PlatformIO?
+- [marpy_firmware](https://github.com/LevinTamir/marpy_firmware) (this guide): the drive controller. It listens for speed commands on `/cmd_vel` and publishes `/joint_states` and `/imu`.
+- [marpy_cam_firmware](https://github.com/LevinTamir/marpy_cam_firmware): only for the optional camera. See the [Camera](camera.md) guide.
 
-[PlatformIO](https://platformio.org/) is a development platform for embedded systems. Think of it as a smarter replacement for the Arduino IDE - it handles board definitions, libraries, and build toolchains automatically. We use it to compile the micro-ROS firmware and flash it onto the ESP32.
+## What you need
 
-The easiest way to use it is through the **VS Code extension**:
+- A PC running Ubuntu 24.04
+- A micro-USB **data** cable. Some cheap cables only carry power and will not work.
+- The name and password of your 2.4 GHz WiFi network. The ESP32 cannot use 5 GHz networks.
 
-1. Open VS Code
-2. Go to the Extensions tab (Ctrl+Shift+X)
-3. Search for **"PlatformIO IDE"** and install it
-4. Wait for it to finish setting up (it downloads toolchains in the background, this can take a few minutes the first time)
-5. You'll see a new PlatformIO icon (alien head) in the left sidebar when it's ready
+## 1. Install PlatformIO
 
-## Prerequisites
+[PlatformIO](https://platformio.org/) is the tool that builds the firmware and flashes it. Think of it as a smarter replacement for the Arduino IDE: it downloads the right compiler and libraries for the board by itself. The easiest way to use it is as an extension for the VS Code editor.
 
-- [PlatformIO IDE](https://platformio.org/install/ide?install=vscode) extension in VS Code
-- USB cable connected to the ESP32
-- Your WiFi network name and password
+1. Install a few tools that the build needs:
 
-## 1. Clone the Firmware
+   ```bash
+   sudo apt install git cmake python3-pip python3-venv
+   ```
+
+2. Install [VS Code](https://code.visualstudio.com/) if you do not have it.
+3. Open VS Code and go to the Extensions tab (`Ctrl+Shift+X`).
+4. Search for **PlatformIO IDE** and install it.
+5. Wait for it to finish setting up. It downloads tools in the background, which can take a few minutes the first time. When it is ready, a PlatformIO icon (an alien head) appears in the left sidebar.
+
+Then allow your user to use USB serial ports:
 
 ```bash
-git clone https://github.com/LevinTamir/marpy_firmware.git
-cd marpy_firmware
+sudo usermod -aG dialout $USER
 ```
 
-## 2. Configure WiFi and Agent IP
+Log out and log back in for this to take effect.
 
-Create your private config file from the template:
+## 2. Download the firmware
+
+```bash
+cd ~
+git clone https://github.com/LevinTamir/marpy_firmware.git
+cd ~/marpy_firmware
+```
+
+## 3. Enter your WiFi details and your PC's IP address
+
+The ESP32 needs three things: the WiFi network name, its password, and the IP address of your PC, where the [micro-ROS agent](concepts.md#micro-ros-and-the-agent) runs.
+
+Create your own settings file from the template:
 
 ```bash
 cp include/wifi_config.h.example include/wifi_config.h
 ```
 
-Edit `include/wifi_config.h` with your network details:
+Open `include/wifi_config.h` in VS Code and replace the example values:
 
 ```cpp
-static char WIFI_SSID[] = "YOUR_WIFI_SSID";        // your Wi-Fi network name
-static char WIFI_PSK[]  = "YOUR_WIFI_PASSWORD";     // your Wi-Fi password
-IPAddress AGENT_IP(192, 168, 1, 100);               // your PC's IP address
-uint16_t AGENT_PORT = 8888;                         // micro-ROS agent port
+static char WIFI_SSID[] = "YOUR_WIFI_SSID";        // your WiFi network name
+static char WIFI_PSK[]  = "YOUR_WIFI_PASSWORD";    // your WiFi password
+IPAddress AGENT_IP(192, 168, 1, 100);              // your PC's IP address
+uint16_t AGENT_PORT = 8888;                        // leave this as it is
 ```
 
-### Finding your network details
+> [!IMPORTANT]
+> The IP address is written with **commas**, not dots. The address `192.168.1.42` becomes `AGENT_IP(192, 168, 1, 42)`.
 
-**WiFi SSID** - the name of the network your PC is connected to:
-```bash
-nmcli -t -f active,ssid dev wifi | grep '^yes' | cut -d: -f2
-```
+This file stays on your PC. Git ignores it, so your password is never uploaded to GitHub.
 
-**PC IP address** - this is what the ESP32 will connect to:
-```bash
-hostname -I | awk '{print $1}'
-```
+### Finding your details
 
-You can also find both from the network settings GUI: Settings > Wi-Fi > click the gear icon on your connected network. The IPv4 address is your `AGENT_IP`.
-
-**WiFi password** - if you forgot it, you can retrieve the saved password:
-```bash
-nmcli -s -g 802-11-wireless-security.psk connection show "YOUR_SSID"
-```
-
-**Quick check** - verify everything in one command:
-```bash
-echo "SSID: $(nmcli -t -f active,ssid dev wifi | grep '^yes' | cut -d: -f2)"
-echo "IP:   $(hostname -I | awk '{print $1}')"
-```
-
-> **Important:** The ESP32 and your PC must be on the **same WiFi network** (2.4 GHz). The ESP32 does not support 5 GHz networks.
->
-> `wifi_config.h` is git-ignored - your credentials never get pushed to GitHub.
-
-## 3. Build and Flash
-
-### Using VS Code (recommended)
-
-1. Open the `marpy_firmware` folder in VS Code (`File > Open Folder`)
-2. PlatformIO detects the `platformio.ini` file at the repo root and configures the project automatically.
-3. Connect the ESP32 via USB
-4. Click the **Upload** button (right arrow icon) in the bottom status bar.
-5. Wait for it to compile and flash. You'll see `SUCCESS` in the terminal when done
-
-#### Optional: VS Code Python IntelliSense
-
-The firmware repo's `.vscode/settings.json` references `${env:MARPY_WS}` so VS Code's Python analyzer can find ROS2 message types from your workspace install. If you ever edit ROS2 Python nodes alongside the firmware, point `MARPY_WS` at wherever you cloned the workspace and add it to your shell rc:
+Connect your PC to the WiFi network the robot will use, then run:
 
 ```bash
-echo 'export MARPY_WS=/path/to/your/marpy_ws' >> ~/.bashrc
+echo "WiFi name: $(nmcli -t -f active,ssid dev wifi | grep '^yes' | cut -d: -f2)"
+echo "PC IP:     $(hostname -I | awk '{print $1}')"
 ```
 
-No effect on flashing or C++ IntelliSense, this only affects Python autocomplete for ROS2 messages.
+You can also find both in **Settings > Wi-Fi**: click the gear icon next to your network. The IPv4 address is your PC's IP.
 
-### Using the CLI
+If you forgot the WiFi password, this shows the saved one:
 
-If you prefer the terminal (run from the firmware repo root):
+```bash
+nmcli -s -g 802-11-wireless-security.psk connection show "YOUR_WIFI_NAME"
+```
+
+> [!NOTE]
+> Your PC's IP address can change, for example when you join another network. When it does, update `wifi_config.h` and flash again.
+
+## 4. Build and flash
+
+Make sure the battery switch is **off**, then connect the ESP32 to your PC with the USB cable.
+
+### With VS Code (recommended)
+
+1. Open the firmware folder: **File > Open Folder** and choose `marpy_firmware`.
+2. Wait for PlatformIO to finish loading the project.
+3. Click the **Upload** button, the right-pointing arrow in the status bar at the bottom of the window.
+4. Wait for the build and the upload. When it is done, the terminal panel shows `SUCCESS`.
+
+The first build takes several minutes, because PlatformIO downloads and builds the micro-ROS library. Later builds are much faster.
+
+### With the command line
+
+If you installed PlatformIO through VS Code, the `pio` command only works in a PlatformIO terminal. Open one with the terminal icon in the status bar at the bottom of VS Code (its tooltip says **PlatformIO: New Terminal**). Then run, from the `marpy_firmware` folder:
+
 ```bash
 pio run --target upload
 ```
 
-## 4. Monitor Serial Output
+## 5. Check that it works
+
+The ESP32 prints status messages over USB. To read them, click the **Serial Monitor** button (the plug icon) in the bottom bar of VS Code, or run:
 
 ```bash
-pio device monitor -b 115200
+pio device monitor
 ```
 
-You should see:
+Then press the **EN** button on the ESP32 to restart it. You should see:
+
 ```
-WiFi connected
-Waiting for micro-ROS agent...
-micro-ROS agent connected!
+[WiFi] IP: 192.168.1.57
+[micro-ROS] waiting for agent...
 ```
 
-If it stays on "Waiting for micro-ROS agent..." - make sure the agent is running on your PC (see [ROS2 Setup](ros2-setup.md)).
+The first line means the ESP32 joined your WiFi. The second means it is now looking for the micro-ROS agent on your PC. The agent is not running yet, so the ESP32 waits here. That is the expected result for this guide.
 
-## Troubleshooting
+Once the agent is running, which you will do in [First Drive](first-drive.md), the output continues:
 
-| Problem | Solution |
-|---------|----------|
-| Upload fails | Hold the **BOOT** button on ESP32 while uploading |
-| WiFi won't connect | Double-check SSID/password in `include/wifi_config.h`, ensure 2.4GHz network (ESP32 doesn't support 5GHz) |
-| Agent not found | Verify PC IP address, check firewall (`sudo ufw allow 8888/udp`) |
-| Motors don't spin | Re-check the [Wiring Guide](wiring.md). Usually a swapped IN1/IN2, missing common ground, or the ENA/ENB jumpers still in place |
+```
+[micro-ROS] agent found
+[micro-ROS] time synced with agent
+[IMU] MPU6050 ready
+[Setup] Ready: sub /cmd_vel /pid_gains, pub /joint_states /imu
+```
+
+Unplug the USB cable when you are done.
+
+## If something goes wrong
+
+| Problem | What to do |
+|---------|------------|
+| Upload fails with `Permission denied` on `/dev/ttyUSB0` | Run `sudo usermod -aG dialout $USER`, then log out and back in. |
+| Upload fails because `/dev/ttyUSB0` does not exist | Try another USB cable, since some only carry power. Run `ls /dev/ttyUSB*` to see whether the board shows up. If it appears under another name, change `upload_port` and `monitor_port` in `platformio.ini`. |
+| Upload stays on `Connecting....` | Hold the **BOOT** button on the ESP32 until the upload starts. |
+| Nothing is printed, then `[WiFi] connect failed` after 30 seconds | The WiFi name or password is wrong, or the network is 5 GHz only. Fix `wifi_config.h` and flash again. |
+| It stays on `waiting for agent...` even though the agent is running | `AGENT_IP` is not your PC's current address, or a firewall blocks the port. See [Troubleshooting](troubleshooting.md#the-robot-does-not-connect-to-the-agent). |
+| `[IMU] MPU6050 init FAILED` | Check the IMU wiring in the [Wiring Guide](wiring.md#step-5-imu-wiring-mpu6050). The robot still drives without the IMU. |
+
+More fixes are in [Troubleshooting](troubleshooting.md).
+
+## Optional: Python autocomplete in VS Code
+
+The firmware repository's `.vscode/settings.json` refers to an environment variable named `MARPY_WS`, so that VS Code can find the ROS 2 message types when you edit Python nodes. If you want that, point it at your workspace:
+
+```bash
+echo 'export MARPY_WS=~/marpy_ws' >> ~/.bashrc
+```
+
+It has no effect on building or flashing.
+
+## Next step
+
+Continue to [PC Setup](ros2-setup.md), then [First Drive](first-drive.md).

@@ -5,6 +5,10 @@
 
 This guide covers all electrical connections for the MARPY robot. Make sure you've completed the [Assembly](assembly.md) first - all components should be physically mounted before wiring.
 
+You need a small screwdriver for the screw terminals and a multimeter to set the buck converter. To understand what each part does before you connect it, read [How MARPY Works](concepts.md#the-hardware).
+
+Keep the battery switch **off** while you connect wires, and only switch it on where a step tells you to. A wrong connection with power applied can destroy a part.
+
 ## Wiring Diagram
 
 <img src="images/wiring_diagram.png" width="800" alt="MARPY Wiring Diagram"/>
@@ -94,4 +98,4 @@ Before powering on, verify:
 
 ## Next Step
 
-With all wiring complete, proceed to the [Firmware Setup](firmware-setup.md) to flash micro-ROS onto the ESP32.
+With all wiring complete, proceed to the [Firmware Setup](firmware-setup.md) to flash the firmware onto the ESP32.
