@@ -85,7 +85,12 @@ def _choose_mode(context):
         if mode == "dongle":
             actions.append(_include("marpy_dongle", "dongle.launch.py",
                                     {"port": port, "robot_id": robot_id}))
-        actions.append(_include("marpy_bringup", "real.launch.py"))
+            # The dongle bridge already publishes the camera topics, so the
+            # WiFi camera bridge must stay off or both would publish at once.
+            actions.append(_include("marpy_bringup", "real.launch.py",
+                                    {"camera": "false"}))
+        else:
+            actions.append(_include("marpy_bringup", "real.launch.py"))
     return actions
 
 
