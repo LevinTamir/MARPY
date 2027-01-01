@@ -13,6 +13,7 @@
   <exec_depend>marpy_description</exec_depend>
   <exec_depend>marpy_localization</exec_depend>
   <exec_depend>marpy_cam_bridge</exec_depend>
+  <exec_depend>marpy_dongle</exec_depend>
   <exec_depend>rviz2</exec_depend>
 
   <export>

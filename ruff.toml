@@ -7,4 +7,4 @@ target-version = "py312"
 select = ["E", "W", "F", "I", "B"]
 
 [lint.isort]
-known-first-party = ["marpy_localization", "marpy_cam_bridge"]
+known-first-party = ["marpy_localization", "marpy_cam_bridge", "marpy_dongle", "fake_dongle"]

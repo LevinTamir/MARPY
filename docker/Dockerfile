@@ -6,7 +6,7 @@ SHELL ["/bin/bash", "-lc"]
 # Dev tools
 RUN apt-get update && apt-get install -y --no-install-recommends \
     git build-essential python3-pip python3-colcon-common-extensions \
-    python3-vcstool ros-dev-tools sudo xauth \
+    python3-vcstool python3-serial ros-dev-tools sudo xauth \
     ros-jazzy-teleop-twist-keyboard \
  && rm -rf /var/lib/apt/lists/*
 
