@@ -1,13 +1,19 @@
 <?xml version="1.0"?>
 <robot xmlns:xacro="http://www.ros.org/wiki/xacro" name="marpy">
 
+  <!-- ==================== Properties ==================== -->
+  <!--
+    Wheel geometry. These two numbers also live in:
+      - marpy_localization/marpy_localization/diff_drive.py (odometry)
+      - marpy_firmware/src/motors.cpp (WHEEL_RADIUS_M, BASE_WIDTH_M)
+    Keep all three in sync if you change the wheels or the chassis.
+  -->
+  <xacro:property name="wheel_radius"     value="0.033" />  <!-- metres -->
+  <xacro:property name="wheel_separation" value="0.116" />  <!-- metres, between wheel centres -->
+
+  <!-- Included after the properties above because marpy_gazebo.xacro uses them. -->
   <xacro:include filename="$(find marpy_description)/urdf/materials.xacro" />
   <xacro:include filename="$(find marpy_description)/urdf/marpy_gazebo.xacro" />
-
-  <!-- ==================== Properties ==================== -->
-  <!-- Wheel geometry (from CLAUDE.md specs) -->
-  <xacro:property name="wheel_radius"     value="0.033" />
-  <xacro:property name="wheel_separation" value="0.116" />  <!-- 2 * 0.058 -->
 
   <!-- ==================== base_footprint ==================== -->
   <!-- Ground-plane frame - sits at the contact point of the wheels -->
@@ -103,7 +109,7 @@
   <joint name="left_wheel_joint" type="continuous">
     <parent link="base_link" />
     <child link="left_wheel" />
-    <origin xyz="0.05725 0.058 -0.01525" rpy="0 0 0" />
+    <origin xyz="0.05725 ${wheel_separation / 2} -0.01525" rpy="0 0 0" />
     <axis xyz="0 1 0" />
     <limit effort="10" velocity="10" />
     <dynamics damping="0.5" friction="0.3" />
@@ -137,7 +143,7 @@
   <joint name="right_wheel_joint" type="continuous">
     <parent link="base_link" />
     <child link="right_wheel" />
-    <origin xyz="0.05725 -0.058 -0.01525" rpy="0 0 0" />
+    <origin xyz="0.05725 ${-wheel_separation / 2} -0.01525" rpy="0 0 0" />
     <axis xyz="0 1 0" />
     <limit effort="10" velocity="10" />
     <dynamics damping="0.5" friction="0.3" />

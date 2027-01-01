@@ -1,0 +1,10 @@
+# Lint settings for the Python code in this repo. Run with: ruff check
+line-length = 100
+target-version = "py312"
+
+[lint]
+# E/W: pycodestyle, F: pyflakes, I: import order, B: common bugs
+select = ["E", "W", "F", "I", "B"]
+
+[lint.isort]
+known-first-party = ["marpy_localization", "marpy_cam_bridge"]

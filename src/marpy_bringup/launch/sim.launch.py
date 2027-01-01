@@ -1,13 +1,20 @@
 """Launch MARPY in Gazebo simulation with RViz.
 
+This launch file starts:
+  - Gazebo with the robot, robot_state_publisher and the ROS <-> Gazebo bridge
+    (via marpy_description/gazebo.launch.py)
+  - odometry_node (computes /odom + odom->base_footprint TF from /joint_states)
+  - rviz2
+
 Teleop is launched separately from another terminal:
-  ros2 run marpy_teleop teleop_control
+  ros2 run teleop_twist_keyboard teleop_twist_keyboard
 
 Kill leftover processes before relaunching:
   pkill -9 -f "gz sim|rviz2|robot_state_publisher|parameter_bridge"
 """
 
 import os
+
 from ament_index_python.packages import get_package_share_directory
 from launch import LaunchDescription
 from launch.actions import DeclareLaunchArgument, IncludeLaunchDescription

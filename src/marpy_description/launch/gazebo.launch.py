@@ -1,4 +1,17 @@
+"""Start Gazebo with the MARPY robot in it.
+
+Starts:
+  - Gazebo (gz sim) with the chosen world
+  - robot_state_publisher (publishes the robot's TF tree from the URDF)
+  - a spawner that puts the robot into the world
+  - ros_gz_bridge, which copies topics between Gazebo and ROS 2
+
+Most users want marpy_bringup/sim.launch.py, which includes this file and
+adds odometry and RViz.
+"""
+
 import os
+
 from ament_index_python.packages import get_package_share_directory
 from launch import LaunchDescription
 from launch.actions import (
@@ -6,13 +19,13 @@ from launch.actions import (
     IncludeLaunchDescription,
     SetEnvironmentVariable,
 )
+from launch.launch_description_sources import PythonLaunchDescriptionSource
 from launch.substitutions import (
     Command,
     LaunchConfiguration,
     PathJoinSubstitution,
     PythonExpression,
 )
-from launch.launch_description_sources import PythonLaunchDescriptionSource
 from launch_ros.actions import Node
 from launch_ros.parameter_descriptions import ParameterValue
 
@@ -40,10 +53,11 @@ def generate_launch_description():
         ),
     ])
 
-    model_path = os.path.dirname(pkg_dir)
+    # Gazebo resolves package://marpy_description/... mesh paths by looking
+    # for a "marpy_description" folder under GZ_SIM_RESOURCE_PATH.
     gazebo_resource_path = SetEnvironmentVariable(
         "GZ_SIM_RESOURCE_PATH",
-        model_path,
+        os.path.dirname(pkg_dir),
     )
 
     robot_description = ParameterValue(
@@ -82,12 +96,14 @@ def generate_launch_description():
     gz_bridge = Node(
         package="ros_gz_bridge",
         executable="parameter_bridge",
+        # Syntax: <topic>@<ROS type><direction><Gazebo type>
+        #   "[" = Gazebo -> ROS,  "]" = ROS -> Gazebo
+        # /odom and /tf are deliberately not bridged: marpy_localization
+        # computes them from /joint_states, exactly as on the real robot.
         arguments=[
             "/clock@rosgraph_msgs/msg/Clock[gz.msgs.Clock",
             "/cmd_vel@geometry_msgs/msg/Twist]gz.msgs.Twist",
-            "/odom@nav_msgs/msg/Odometry[gz.msgs.Odometry",
             "/joint_states@sensor_msgs/msg/JointState[gz.msgs.Model",
-            "/tf@tf2_msgs/msg/TFMessage[gz.msgs.Pose_V",
             "/imu@sensor_msgs/msg/Imu[gz.msgs.IMU",
         ],
         output="screen",
