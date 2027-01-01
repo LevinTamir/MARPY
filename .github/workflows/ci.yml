@@ -1,0 +1,56 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+jobs:
+  lint:
+    name: Lint (ruff)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: pipx run ruff check .
+
+  build-and-test:
+    name: Build and test (ROS 2 Jazzy)
+    runs-on: ubuntu-latest
+    container: ros:jazzy-ros-base
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Install dependencies
+        run: |
+          apt-get update
+          rosdep update --rosdistro "$ROS_DISTRO"
+          rosdep install --from-paths src --ignore-src -y
+          apt-get install -y liburdfdom-tools
+
+      - name: Build
+        run: |
+          source "/opt/ros/$ROS_DISTRO/setup.bash"
+          colcon build --event-handlers console_cohesion+
+
+      - name: Unit tests
+        run: |
+          source "/opt/ros/$ROS_DISTRO/setup.bash"
+          colcon test --event-handlers console_direct+
+          colcon test-result --verbose
+
+      - name: Check that the URDF is valid
+        run: |
+          source install/setup.bash
+          xacro src/marpy_description/urdf/marpy.xacro > /tmp/marpy.urdf
+          check_urdf /tmp/marpy.urdf
+
+      - name: Check that the launch files load
+        run: |
+          source install/setup.bash
+          ros2 launch marpy_description display.launch.py --show-args
+          ros2 launch marpy_description gazebo.launch.py --show-args
+          ros2 launch marpy_bringup sim.launch.py --show-args
+          ros2 launch marpy_bringup real.launch.py --show-args

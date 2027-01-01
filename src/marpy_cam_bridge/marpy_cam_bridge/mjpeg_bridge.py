@@ -25,7 +25,6 @@ from cv_bridge import CvBridge
 from rclpy.node import Node
 from sensor_msgs.msg import Image
 
-
 # Read in chunks small enough to keep latency low but large enough to avoid
 # syscall overhead. JPEG frames at QVGA are typically 5-20 kB.
 _READ_CHUNK = 4096
@@ -50,7 +49,7 @@ def _read_exact(it, buf: bytearray, n: int) -> None:
         try:
             chunk = next(it)
         except StopIteration:
-            raise StreamError("connection closed mid-frame")
+            raise StreamError("connection closed mid-frame") from None
         if chunk:
             buf.extend(chunk)
 
@@ -64,7 +63,7 @@ def _read_until(it, buf: bytearray, sep: bytes, start: int = 0) -> int:
         try:
             chunk = next(it)
         except StopIteration:
-            raise StreamError("connection closed scanning for separator")
+            raise StreamError("connection closed scanning for separator") from None
         if chunk:
             # Only need to rescan from near the previous tail.
             start = max(start, len(buf) - len(sep) + 1)

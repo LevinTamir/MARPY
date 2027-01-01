@@ -1,29 +1,40 @@
 """Compute differential-drive odometry from wheel joint states.
 
-Subscribes to /joint_states (published by ESP32 or Gazebo) and produces:
-  - /odom  (nav_msgs/Odometry)
-  - /odom_path  (nav_msgs/Path): accumulated route the robot has traveled
-  - odom -> base_footprint TF broadcast
+Subscribes to /joint_states (published by the ESP32 or Gazebo) and produces:
+  - /odom       (nav_msgs/Odometry)
+  - /odom_path  (nav_msgs/Path): the route the robot has travelled
+  - odom -> base_footprint TF
 
 This node is used in both simulation and real hardware so the data
-pipeline is identical.
+pipeline is identical. The math itself lives in diff_drive.py.
+
+Parameters:
+  - wheel_radius      (m)  default 0.033
+  - wheel_separation  (m)  default 0.116
+  - max_path_poses         default 2000, oldest poses are dropped beyond this
 """
 
 import math
+from collections import deque
 
 import rclpy
-from rclpy.node import Node
-from rclpy.qos import QoSProfile
-from rclpy.time import Time
-
-from sensor_msgs.msg import JointState
+from geometry_msgs.msg import PoseStamped, Quaternion, TransformStamped
 from nav_msgs.msg import Odometry, Path
-from geometry_msgs.msg import (
-    PoseStamped,
-    TransformStamped,
-    Quaternion,
-)
+from rclpy.node import Node
+from rclpy.time import Time
+from sensor_msgs.msg import JointState
 from tf2_ros import TransformBroadcaster
+
+from marpy_localization.diff_drive import (
+    DEFAULT_WHEEL_RADIUS,
+    DEFAULT_WHEEL_SEPARATION,
+    DiffDriveOdometry,
+)
+
+ODOM_FRAME = "odom"
+BASE_FRAME = "base_footprint"
+LEFT_WHEEL_JOINT = "left_wheel_joint"
+RIGHT_WHEEL_JOINT = "right_wheel_joint"
 
 
 def yaw_to_quaternion(yaw: float) -> Quaternion:
@@ -35,126 +46,98 @@ def yaw_to_quaternion(yaw: float) -> Quaternion:
 
 
 class OdometryNode(Node):
-    # Robot geometry (must match URDF and firmware)
-    WHEEL_RADIUS = 0.033      # metres
-    WHEEL_SEPARATION = 0.116  # metres (2 * 0.058)
-
     def __init__(self):
         super().__init__("odometry_node")
 
-        # State
-        self.x = 0.0
-        self.y = 0.0
-        self.theta = 0.0
-        self.prev_left_pos = None
-        self.prev_right_pos = None
+        self.declare_parameter("wheel_radius", DEFAULT_WHEEL_RADIUS)
+        self.declare_parameter("wheel_separation", DEFAULT_WHEEL_SEPARATION)
+        self.declare_parameter("max_path_poses", 2000)
+
+        self.odometry = DiffDriveOdometry(
+            wheel_radius=self.get_parameter("wheel_radius").value,
+            wheel_separation=self.get_parameter("wheel_separation").value,
+        )
         self.prev_time = None
 
-        # Path accumulator
-        self.path = Path()
-        self.path.header.frame_id = "odom"
+        # Keep only the most recent poses so the path message does not grow
+        # forever while the robot drives around.
+        self.path_poses = deque(maxlen=self.get_parameter("max_path_poses").value)
 
-        # Publishers
         self.odom_pub = self.create_publisher(Odometry, "/odom", 10)
         self.path_pub = self.create_publisher(Path, "/odom_path", 10)
         self.tf_broadcaster = TransformBroadcaster(self)
 
-        # Subscriber
-        self.create_subscription(
-            JointState,
-            "/joint_states",
-            self.joint_states_cb,
-            QoSProfile(depth=10),
+        self.create_subscription(JointState, "/joint_states", self.joint_states_cb, 10)
+
+        self.get_logger().info(
+            f"Odometry node started (wheel_radius={self.odometry.wheel_radius} m, "
+            f"wheel_separation={self.odometry.wheel_separation} m)"
         )
 
-        self.get_logger().info("Odometry node started")
-
     def joint_states_cb(self, msg: JointState):
-        # Find left and right wheel indices
         try:
-            left_idx = list(msg.name).index("left_wheel_joint")
-            right_idx = list(msg.name).index("right_wheel_joint")
-        except ValueError:
+            left_pos = msg.position[msg.name.index(LEFT_WHEEL_JOINT)]
+            right_pos = msg.position[msg.name.index(RIGHT_WHEEL_JOINT)]
+        except (ValueError, IndexError):
+            # Message does not carry both wheels; nothing to do.
             return
 
-        left_pos = msg.position[left_idx]
-        right_pos = msg.position[right_idx]
         # Use the message stamp so odom->base_footprint shares a timeline with
         # the wheel TFs that robot_state_publisher derives from this same
         # /joint_states message. Otherwise the chain mixes ESP32 and PC clocks
         # and RViz renders the wheels detaching/snapping back to base_link.
         now = Time.from_msg(msg.header.stamp)
 
-        # Skip first message (need a previous reading to compute deltas)
-        if self.prev_left_pos is None:
-            self.prev_left_pos = left_pos
-            self.prev_right_pos = right_pos
-            self.prev_time = now
+        step = self.odometry.update(left_pos, right_pos)
+        prev_time, self.prev_time = self.prev_time, now
+        if step is None:
+            # First message: we need a previous reading to compute deltas.
             return
 
-        # Compute deltas
-        dl = (left_pos - self.prev_left_pos) * self.WHEEL_RADIUS
-        dr = (right_pos - self.prev_right_pos) * self.WHEEL_RADIUS
-        dt_sec = (now - self.prev_time).nanoseconds * 1e-9
-
-        self.prev_left_pos = left_pos
-        self.prev_right_pos = right_pos
-        self.prev_time = now
-
+        dt_sec = (now - prev_time).nanoseconds * 1e-9
         if dt_sec <= 0.0:
             return
 
-        # Differential drive kinematics
-        ds = (dr + dl) / 2.0
-        dtheta = (dr - dl) / self.WHEEL_SEPARATION
+        stamp = now.to_msg()
+        orientation = yaw_to_quaternion(self.odometry.theta)
 
-        self.x += ds * math.cos(self.theta + dtheta / 2.0)
-        self.y += ds * math.sin(self.theta + dtheta / 2.0)
-        self.theta += dtheta
-
-        # Velocities
-        v = ds / dt_sec
-        omega = dtheta / dt_sec
-
-        # Publish odometry message
         odom = Odometry()
-        odom.header.stamp = now.to_msg()
-        odom.header.frame_id = "odom"
-        odom.child_frame_id = "base_footprint"
-
-        odom.pose.pose.position.x = self.x
-        odom.pose.pose.position.y = self.y
-        odom.pose.pose.orientation = yaw_to_quaternion(self.theta)
-
-        odom.twist.twist.linear.x = v
-        odom.twist.twist.angular.z = omega
-
+        odom.header.stamp = stamp
+        odom.header.frame_id = ODOM_FRAME
+        odom.child_frame_id = BASE_FRAME
+        odom.pose.pose.position.x = self.odometry.x
+        odom.pose.pose.position.y = self.odometry.y
+        odom.pose.pose.orientation = orientation
+        odom.twist.twist.linear.x = step.distance / dt_sec
+        odom.twist.twist.angular.z = step.delta_theta / dt_sec
         self.odom_pub.publish(odom)
 
-        # Append to path and publish
         pose_stamped = PoseStamped()
-        pose_stamped.header.stamp = now.to_msg()
-        pose_stamped.header.frame_id = "odom"
+        pose_stamped.header = odom.header
         pose_stamped.pose = odom.pose.pose
-        self.path.poses.append(pose_stamped)
-        self.path.header.stamp = now.to_msg()
-        self.path_pub.publish(self.path)
+        self.path_poses.append(pose_stamped)
 
-        # Broadcast odom -> base_footprint transform
-        t = TransformStamped()
-        t.header.stamp = now.to_msg()
-        t.header.frame_id = "odom"
-        t.child_frame_id = "base_footprint"
-        t.transform.translation.x = self.x
-        t.transform.translation.y = self.y
-        t.transform.rotation = yaw_to_quaternion(self.theta)
+        path = Path()
+        path.header = odom.header
+        path.poses = list(self.path_poses)
+        self.path_pub.publish(path)
 
-        self.tf_broadcaster.sendTransform(t)
+        tf = TransformStamped()
+        tf.header = odom.header
+        tf.child_frame_id = BASE_FRAME
+        tf.transform.translation.x = self.odometry.x
+        tf.transform.translation.y = self.odometry.y
+        tf.transform.rotation = orientation
+        self.tf_broadcaster.sendTransform(tf)
 
 
 def main(args=None):
     rclpy.init(args=args)
     node = OdometryNode()
-    rclpy.spin(node)
-    node.destroy_node()
-    rclpy.shutdown()
+    try:
+        rclpy.spin(node)
+    except KeyboardInterrupt:
+        pass
+    finally:
+        node.destroy_node()
+        rclpy.try_shutdown()
