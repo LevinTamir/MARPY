@@ -1,0 +1,78 @@
+"""A pretend dongle + robot on a pseudo-terminal, for tests without hardware.
+
+It behaves like the real dongle firmware from the PC's point of view: it
+answers HELLO, forwards "radio" packets from a fake robot to the PC, and
+records everything the PC asks it to transmit.
+"""
+
+import os
+import pty
+import struct
+import threading
+import time
+import tty
+
+from marpy_dongle import protocol
+
+DONGLE_MAC = bytes.fromhex("aabbcc000001")
+ROBOT_MAC = bytes.fromhex("246f28a1b2c3")
+
+
+class FakeDongle:
+    def __init__(self, robot_mac=ROBOT_MAC, telemetry=True):
+        self._master, slave = pty.openpty()
+        tty.setraw(slave)
+        self.device = os.ttyname(slave)
+        self._slave = slave
+        self.robot_mac = robot_mac
+        self.telemetry = telemetry
+        self.sent_to_robot = []          # frames the PC asked us to transmit
+        self._seq = 0
+        self._stop = threading.Event()
+        self._thread = threading.Thread(target=self._run, daemon=True)
+        self._thread.start()
+
+    def close(self):
+        self._stop.set()
+        self._thread.join(timeout=1.0)
+        os.close(self._master)
+        os.close(self._slave)
+
+    def _write(self, msg_type, addr, payload, rssi=0, seq=None):
+        if seq is None:
+            self._seq = (self._seq + 1) & 0xFF
+            seq = self._seq
+        os.write(self._master, protocol.encode_frame(msg_type, seq, addr, payload, rssi))
+
+    def inject(self, raw: bytes):
+        """Write arbitrary bytes to the PC (e.g. line noise)."""
+        os.write(self._master, raw)
+
+    def _run(self):
+        os.set_blocking(self._master, False)
+        parser = protocol.FrameParser()
+        next_telemetry = time.monotonic()
+        t_ms = 0
+        while not self._stop.is_set():
+            try:
+                data = os.read(self._master, 1024)
+            except BlockingIOError:
+                data = b""
+            for frame in parser.feed(data):
+                if frame.type == protocol.MSG_HELLO:
+                    self._write(protocol.MSG_DONGLE_INFO, DONGLE_MAC,
+                                struct.pack("<BBBB", protocol.LINK_VERSION, 1, 0, 1),
+                                seq=frame.seq)
+                elif frame.type < 0x70:
+                    self.sent_to_robot.append(frame)
+            if self.telemetry and time.monotonic() >= next_telemetry:
+                next_telemetry += 0.05
+                t_ms += 50
+                self._write(protocol.MSG_JOINT_STATE, self.robot_mac,
+                            struct.pack("<Iffff", t_ms, 1.0, 2.0, 0.5, -0.5), rssi=-40)
+                self._write(protocol.MSG_IMU, self.robot_mac,
+                            struct.pack("<Iffffff", t_ms, 0.1, 0.2, 9.8, 0.01, 0.02, 0.03),
+                            rssi=-40)
+                self._write(protocol.MSG_STATUS, self.robot_mac,
+                            struct.pack("<IBBBb", t_ms, 1, 0, 0x03, -42), rssi=-40)
+            time.sleep(0.002)

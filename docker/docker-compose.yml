@@ -26,6 +26,13 @@ services:
     volumes:
       - ../src:/home/robot/ws/src
       - /tmp/.X11-unix:/tmp/.X11-unix:rw
+      # USB serial devices (the MARPY dongle). Mounting /dev and allowing the
+      # ttyUSB (188) and ttyACM (166) device classes lets the container see a
+      # dongle that is plugged in after the container started.
+      - /dev:/dev
+    device_cgroup_rules:
+      - "c 188:* rmw"
+      - "c 166:* rmw"
     group_add:
       - dialout
       - video
