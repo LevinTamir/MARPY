@@ -1,0 +1,48 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 780 350" width="780" height="350" role="img" aria-label="How a differential-drive robot steers" font-family="-apple-system, Segoe UI, Helvetica, Arial, sans-serif">
+<defs>
+<marker id="ab" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#2563eb"/></marker>
+<marker id="ao" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#ea580c"/></marker>
+<marker id="ag" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#16a34a"/></marker>
+<marker id="ak" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#1f2937"/></marker>
+</defs>
+<rect x="1" y="1" width="778" height="348" rx="14" fill="#ffffff" stroke="#e5e7eb"/>
+<text x="390.0" y="34" font-size="18" fill="#1f2937" text-anchor="middle" font-weight="600">Steering with two wheels</text>
+<g transform="translate(130,175) rotate(0)">
+<rect x="-38" y="-50" width="76" height="100" rx="14" fill="#dbeafe" stroke="#1f2937" stroke-width="2"/>
+<rect x="-52" y="-34" width="14" height="44" rx="4" fill="#1f2937"/>
+<rect x="38" y="-34" width="14" height="44" rx="4" fill="#1f2937"/>
+<circle cx="0" cy="36" r="7" fill="#ffffff" stroke="#1f2937" stroke-width="2"/>
+<path d="M-8,-36 L0,-46 L8,-36" fill="none" stroke="#1f2937" stroke-width="2"/>
+</g>
+<line x1="58" y1="193.0" x2="58" y2="133.0" stroke="#2563eb" stroke-width="4" marker-end="url(#ab)" stroke-linecap="round"/>
+<line x1="202" y1="193.0" x2="202" y2="133.0" stroke="#2563eb" stroke-width="4" marker-end="url(#ab)" stroke-linecap="round"/>
+<text x="130" y="278" font-size="15" fill="#1f2937" text-anchor="middle" font-weight="600">Same speed</text>
+<text x="130" y="300" font-size="14" fill="#6b7280" text-anchor="middle" font-weight="normal">drives straight</text>
+<g transform="translate(390,175) rotate(0)">
+<rect x="-38" y="-50" width="76" height="100" rx="14" fill="#dbeafe" stroke="#1f2937" stroke-width="2"/>
+<rect x="-52" y="-34" width="14" height="44" rx="4" fill="#1f2937"/>
+<rect x="38" y="-34" width="14" height="44" rx="4" fill="#1f2937"/>
+<circle cx="0" cy="36" r="7" fill="#ffffff" stroke="#1f2937" stroke-width="2"/>
+<path d="M-8,-36 L0,-46 L8,-36" fill="none" stroke="#1f2937" stroke-width="2"/>
+</g>
+<line x1="318" y1="178.0" x2="318" y2="148.0" stroke="#2563eb" stroke-width="4" marker-end="url(#ab)" stroke-linecap="round"/>
+<line x1="462" y1="200.5" x2="462" y2="125.5" stroke="#2563eb" stroke-width="4" marker-end="url(#ab)" stroke-linecap="round"/>
+<text x="390" y="278" font-size="15" fill="#1f2937" text-anchor="middle" font-weight="600">Right wheel faster</text>
+<text x="390" y="300" font-size="14" fill="#6b7280" text-anchor="middle" font-weight="normal">curves to the left</text>
+<g transform="translate(650,175) rotate(0)">
+<rect x="-38" y="-50" width="76" height="100" rx="14" fill="#dbeafe" stroke="#1f2937" stroke-width="2"/>
+<rect x="-52" y="-34" width="14" height="44" rx="4" fill="#1f2937"/>
+<rect x="38" y="-34" width="14" height="44" rx="4" fill="#1f2937"/>
+<circle cx="0" cy="36" r="7" fill="#ffffff" stroke="#1f2937" stroke-width="2"/>
+<path d="M-8,-36 L0,-46 L8,-36" fill="none" stroke="#1f2937" stroke-width="2"/>
+</g>
+<line x1="578" y1="140.5" x2="578" y2="185.5" stroke="#2563eb" stroke-width="4" marker-end="url(#ab)" stroke-linecap="round"/>
+<line x1="722" y1="185.5" x2="722" y2="140.5" stroke="#2563eb" stroke-width="4" marker-end="url(#ab)" stroke-linecap="round"/>
+<text x="650" y="278" font-size="15" fill="#1f2937" text-anchor="middle" font-weight="600">Opposite directions</text>
+<text x="650" y="300" font-size="14" fill="#6b7280" text-anchor="middle" font-weight="normal">spins in place</text>
+<line x1="130" y1="108" x2="130" y2="70" stroke="#ea580c" stroke-width="4" marker-end="url(#ao)" stroke-linecap="round"/>
+<path d="M390,108 Q388,78 362,66" fill="none" stroke="#ea580c" stroke-width="4" marker-end="url(#ao)" stroke-linecap="round"/>
+<path d="M672,96 A30,30 0 1 0 628,96" fill="none" stroke="#ea580c" stroke-width="4" marker-end="url(#ao)" stroke-linecap="round"/>
+<line x1="290" y1="326" x2="306" y2="326" stroke="#2563eb" stroke-width="4"/><text x="312" y="330" font-size="12" fill="#6b7280" text-anchor="start" font-weight="normal">wheel speed</text>
+<line x1="410" y1="326" x2="426" y2="326" stroke="#ea580c" stroke-width="4"/><text x="432" y="330" font-size="12" fill="#6b7280" text-anchor="start" font-weight="normal">robot motion</text>
+</svg>

@@ -1,0 +1,59 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 780 400" width="780" height="400" role="img" aria-label="Two ways to connect the PC to the robot" font-family="-apple-system, Segoe UI, Helvetica, Arial, sans-serif">
+<defs>
+<marker id="ab" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#2563eb"/></marker>
+<marker id="ao" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#ea580c"/></marker>
+<marker id="ag" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#16a34a"/></marker>
+<marker id="ak" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#1f2937"/></marker>
+</defs>
+<rect x="1" y="1" width="778" height="398" rx="14" fill="#ffffff" stroke="#e5e7eb"/>
+<text x="390.0" y="34" font-size="18" fill="#1f2937" text-anchor="middle" font-weight="600">Two ways to connect your PC to MARPY</text>
+<text x="30" y="78" font-size="22" fill="#16a34a" text-anchor="start" font-weight="700">A</text>
+<text x="56" y="78" font-size="16" fill="#1f2937" text-anchor="start" font-weight="600">USB dongle</text>
+<text x="150" y="78" font-size="13" fill="#6b7280" text-anchor="start" font-weight="normal">no network setup, pair once</text>
+<rect x="30" y="96" width="200" height="80" rx="10" fill="#f3f4f6" stroke="#1f2937" stroke-width="1.5"/>
+<text x="130.0" y="136.0" font-size="14" fill="#1f2937" text-anchor="middle" font-weight="600">Your PC</text>
+<text x="130.0" y="154.0" font-size="12" fill="#6b7280" text-anchor="middle" font-weight="normal">ROS 2 + marpy_dongle node</text>
+<rect x="300" y="106" width="110" height="60" rx="10" fill="#dbeafe" stroke="#1f2937" stroke-width="1.5"/>
+<text x="355.0" y="136.0" font-size="14" fill="#1f2937" text-anchor="middle" font-weight="600">Dongle</text>
+<text x="355.0" y="154.0" font-size="12" fill="#6b7280" text-anchor="middle" font-weight="normal">ESP32 board</text>
+<rect x="570" y="96" width="180" height="80" rx="10" fill="#dbeafe" stroke="#1f2937" stroke-width="1.5"/>
+<text x="660.0" y="136.0" font-size="14" fill="#1f2937" text-anchor="middle" font-weight="600">MARPY</text>
+<text x="660.0" y="154.0" font-size="12" fill="#6b7280" text-anchor="middle" font-weight="normal">ESP32 + motors</text>
+<line x1="232" y1="136" x2="296" y2="136" stroke="#1f2937" stroke-width="2.5" marker-end="url(#ak)" stroke-linecap="round"/>
+<line x1="296" y1="136" x2="232" y2="136" stroke="#1f2937" stroke-width="2.5" marker-end="url(#ak)" stroke-linecap="round"/>
+<text x="265" y="126" font-size="12" fill="#6b7280" text-anchor="middle" font-weight="normal">USB</text>
+<path d="M429.0,129.0 A10,10 0 0 1 429.0,143.0" fill="none" stroke="#16a34a" stroke-width="2.5" stroke-linecap="round"/>
+<path d="M434.6,123.4 A18,18 0 0 1 434.6,148.6" fill="none" stroke="#16a34a" stroke-width="2.5" stroke-linecap="round"/>
+<path d="M440.2,117.8 A26,26 0 0 1 440.2,154.2" fill="none" stroke="#16a34a" stroke-width="2.5" stroke-linecap="round"/>
+<g transform="translate(1112,0) scale(-1,1)"><path d="M563.0,129.0 A10,10 0 0 1 563.0,143.0" fill="none" stroke="#16a34a" stroke-width="2.5" stroke-linecap="round"/>
+<path d="M568.6,123.4 A18,18 0 0 1 568.6,148.6" fill="none" stroke="#16a34a" stroke-width="2.5" stroke-linecap="round"/>
+<path d="M574.2,117.8 A26,26 0 0 1 574.2,154.2" fill="none" stroke="#16a34a" stroke-width="2.5" stroke-linecap="round"/>
+</g><text x="490" y="130" font-size="13" fill="#16a34a" text-anchor="middle" font-weight="600">direct radio</text>
+<text x="490" y="148" font-size="12" fill="#6b7280" text-anchor="middle" font-weight="normal">(ESP-NOW)</text>
+<line x1="30" y1="212" x2="750" y2="212" stroke="#e5e7eb" stroke-width="1.5"/>
+<text x="30" y="248" font-size="22" fill="#2563eb" text-anchor="start" font-weight="700">B</text>
+<text x="56" y="248" font-size="16" fill="#1f2937" text-anchor="start" font-weight="600">WiFi</text>
+<text x="100" y="248" font-size="13" fill="#6b7280" text-anchor="start" font-weight="normal">uses your router or a phone hotspot</text>
+<rect x="30" y="266" width="200" height="96" rx="10" fill="#f3f4f6" stroke="#1f2937" stroke-width="1.5"/>
+<text x="130.0" y="314.0" font-size="14" fill="#1f2937" text-anchor="middle" font-weight="600">Your PC</text>
+<text x="130.0" y="332.0" font-size="12" fill="#6b7280" text-anchor="middle" font-weight="normal">ROS 2 + micro-ROS agent</text>
+<rect x="320" y="280" width="140" height="68" rx="10" fill="#f3f4f6" stroke="#1f2937" stroke-width="1.5"/>
+<text x="390.0" y="314.0" font-size="14" fill="#1f2937" text-anchor="middle" font-weight="600">WiFi router</text>
+<text x="390.0" y="332.0" font-size="12" fill="#6b7280" text-anchor="middle" font-weight="normal">or phone hotspot</text>
+<rect x="570" y="266" width="180" height="96" rx="10" fill="#dbeafe" stroke="#1f2937" stroke-width="1.5"/>
+<text x="660.0" y="314.0" font-size="14" fill="#1f2937" text-anchor="middle" font-weight="600">MARPY</text>
+<text x="660.0" y="332.0" font-size="12" fill="#6b7280" text-anchor="middle" font-weight="normal">ESP32 + motors</text>
+<path d="M247.0,307.0 A10,10 0 0 1 247.0,321.0" fill="none" stroke="#2563eb" stroke-width="2.5" stroke-linecap="round"/>
+<path d="M252.6,301.4 A18,18 0 0 1 252.6,326.6" fill="none" stroke="#2563eb" stroke-width="2.5" stroke-linecap="round"/>
+<path d="M258.2,295.8 A26,26 0 0 1 258.2,332.2" fill="none" stroke="#2563eb" stroke-width="2.5" stroke-linecap="round"/>
+<g transform="translate(620,0) scale(-1,1)"><path d="M317.0,307.0 A10,10 0 0 1 317.0,321.0" fill="none" stroke="#2563eb" stroke-width="2.5" stroke-linecap="round"/>
+<path d="M322.6,301.4 A18,18 0 0 1 322.6,326.6" fill="none" stroke="#2563eb" stroke-width="2.5" stroke-linecap="round"/>
+<path d="M328.2,295.8 A26,26 0 0 1 328.2,332.2" fill="none" stroke="#2563eb" stroke-width="2.5" stroke-linecap="round"/>
+</g><path d="M477.0,307.0 A10,10 0 0 1 477.0,321.0" fill="none" stroke="#2563eb" stroke-width="2.5" stroke-linecap="round"/>
+<path d="M482.6,301.4 A18,18 0 0 1 482.6,326.6" fill="none" stroke="#2563eb" stroke-width="2.5" stroke-linecap="round"/>
+<path d="M488.2,295.8 A26,26 0 0 1 488.2,332.2" fill="none" stroke="#2563eb" stroke-width="2.5" stroke-linecap="round"/>
+<g transform="translate(1120,0) scale(-1,1)"><path d="M567.0,307.0 A10,10 0 0 1 567.0,321.0" fill="none" stroke="#2563eb" stroke-width="2.5" stroke-linecap="round"/>
+<path d="M572.6,301.4 A18,18 0 0 1 572.6,326.6" fill="none" stroke="#2563eb" stroke-width="2.5" stroke-linecap="round"/>
+<path d="M578.2,295.8 A26,26 0 0 1 578.2,332.2" fill="none" stroke="#2563eb" stroke-width="2.5" stroke-linecap="round"/>
+</g><text x="390" y="388" font-size="12" fill="#6b7280" text-anchor="middle" font-weight="normal">The robot needs the WiFi name, the password and your PC's IP address in its firmware</text>
+</svg>

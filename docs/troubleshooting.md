@@ -2,15 +2,38 @@
 
 Find the heading that matches what you see. If your problem is not listed, [open an issue](https://github.com/LevinTamir/MARPY/issues) and describe what you did, what you expected and what happened. That helps the next person too.
 
+## Where is the problem?
+
+Follow the chart from the top to find the part that fails, then go to that section.
+
+```mermaid
+flowchart TD
+    start(["The robot does not respond"]) --> p{"Does the ESP32 have power?<br/>(a light is on)"}
+    p -- "No" --> power["Check the battery switch, the batteries<br/>and the buck converter (5 V)"]
+    p -- "Yes" --> t{"Does 'ros2 topic list'<br/>show /joint_states?"}
+    t -- "No" --> conn{"Which connection?"}
+    conn -- "USB dongle" --> dg["See the USB Dongle guide:<br/>If something goes wrong"]
+    conn -- "WiFi" --> ag["See: The robot does not<br/>connect to the agent"]
+    t -- "Yes" --> e{"Does 'ros2 topic echo /joint_states'<br/>print messages?"}
+    e -- "No" --> shm["See: The robot is connected<br/>but something is wrong"]
+    e -- "Yes" --> m{"Do the wheels turn when<br/>you hold a teleop key?"}
+    m -- "No" --> wiring["Check the motor wiring<br/>and the batteries"]
+    m -- "Yes, but wrong" --> dir["See: The robot is connected<br/>but something is wrong"]
+```
+
 ## First checks
 
-Check these five things first:
+Check these first:
 
 1. **The terminal has not sourced the workspace.** Run `source ~/marpy_ws/install/setup.bash`.
-2. **The PC and the robot are on different WiFi networks**, or the network is 5 GHz only.
-3. **The PC's IP address changed** since you flashed the firmware. Compare `hostname -I` with `AGENT_IP` in `wifi_config.h`.
-4. **The micro-ROS agent is not running**, or it was restarted after the robot was switched on. Press **EN** on the ESP32.
-5. **The batteries are low.** Weak batteries cause restarts, slow motors and WiFi dropouts.
+2. **The batteries are low.** Weak batteries cause restarts, slow motors and radio dropouts.
+3. **The robot has the wrong firmware build for your connection.** The WiFi build and the dongle build are different. See [Firmware Setup](firmware-setup.md#which-firmware-goes-where).
+
+On WiFi, also check:
+
+4. **The PC and the robot are on different WiFi networks**, or the network is 5 GHz only.
+5. **The PC's IP address changed** since you flashed the firmware. Compare `hostname -I` with `AGENT_IP` in `wifi_config.h`.
+6. **The micro-ROS agent is not running**, or it was restarted after the robot was switched on. Press **EN** on the ESP32.
 
 ## Building the workspace
 
@@ -34,9 +57,13 @@ Check these five things first:
 | `pio: command not found` | Use a PlatformIO terminal inside VS Code. See [Firmware Setup](firmware-setup.md#with-the-command-line). |
 | `wifi_config.h: No such file or directory` | You skipped copying the template. See [Firmware Setup, step 3](firmware-setup.md#3-enter-your-wifi-details-and-your-pcs-ip-address). |
 
+## The robot does not connect through the dongle
+
+See [USB Dongle: If something goes wrong](dongle.md#if-something-goes-wrong) and [Pairing: If pairing does not work](pairing.md#if-pairing-does-not-work).
+
 ## The robot does not connect to the agent
 
-The agent terminal stays quiet after you switch on the robot, or `ros2 topic list` does not show `/joint_states`.
+This section is for the WiFi connection. The agent terminal stays quiet after you switch on the robot, or `ros2 topic list` does not show `/joint_states`.
 
 Work through these in order:
 
@@ -76,7 +103,7 @@ Work through these in order:
 | The robot model is white, or parts are missing, with a `No transform` error | The wheel angles are not arriving. Check that `/joint_states` is being published: `ros2 topic hz /joint_states`. |
 | `Fixed Frame [odom] does not exist` | The `odometry_node` is not running, or it has not received any `/joint_states` yet. |
 | The model does not move when the robot drives | Check `ros2 topic echo /odom --once`. If nothing arrives, `/joint_states` is missing. |
-| `stream error` warnings every two seconds | These come from the camera bridge when there is no camera. Launch with `camera:=false` to switch the bridge off, or see [Camera](camera.md). |
+| `stream error` warnings every two seconds | These come from the WiFi camera bridge when it cannot reach a camera. Launch with `camera:=false`, or see [Camera](camera.md). |
 
 ## Simulation
 

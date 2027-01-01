@@ -1,14 +1,31 @@
-# Firmware Setup (ESP32)
+# Firmware Setup (WiFi)
 
 The **firmware** is the program that runs on the robot's ESP32. In this guide you copy it onto the ESP32, which is called **flashing**. Complete the [Assembly](assembly.md) and [Wiring](wiring.md) first.
+
+This guide is for the **WiFi** connection. If you use the USB dongle, follow the [USB Dongle guide](dongle.md) instead. You still need step 1 of this page to install PlatformIO. Not sure which? See [Choose Your Connection](connect.md).
 
 > [!CAUTION]
 > **Turn the robot's battery switch OFF before you plug in the USB cable.** With both connected, battery power can flow back into your PC's USB port and damage it. See the [Wiring Guide](wiring.md).
 
-MARPY has two firmware projects:
+## Which firmware goes where?
 
-- [marpy_firmware](https://github.com/LevinTamir/marpy_firmware) (this guide): the drive controller. It listens for speed commands on `/cmd_vel` and publishes `/joint_states` and `/imu`.
-- [marpy_cam_firmware](https://github.com/LevinTamir/marpy_cam_firmware): only for the optional camera. See the [Camera](camera.md) guide.
+MARPY has up to three boards, and each gets its own firmware. The drive controller and the dongle are built from the same project, [marpy_firmware](https://github.com/LevinTamir/marpy_firmware), with different build names.
+
+```mermaid
+flowchart TD
+    q{"Which board are<br/>you flashing?"}
+    q -- "Robot ESP32" --> c{"Which connection?"}
+    c -- "WiFi (this guide)" --> w["marpy_firmware<br/>pio run -t upload"]
+    c -- "USB dongle" --> rd["marpy_firmware<br/>pio run -e robot_dongle -t upload"]
+    q -- "Dongle board" --> d["marpy_firmware<br/>pio run -e dongle_... -t upload"]
+    q -- "Camera (optional)" --> cam["marpy_cam_firmware<br/>see the Camera guide"]
+```
+
+| Board | Guide |
+|-------|-------|
+| Robot ESP32, WiFi | This page |
+| Robot ESP32 and dongle board, USB dongle | [USB Dongle](dongle.md) |
+| ESP32-CAM | [Camera](camera.md) |
 
 ## What you need
 
@@ -165,4 +182,4 @@ It has no effect on building or flashing.
 
 ## Next step
 
-Continue to [PC Setup](ros2-setup.md), then [First Drive](first-drive.md).
+Continue to [First Drive](first-drive.md). If you have not prepared your PC yet, do the [PC Setup](ros2-setup.md) first.

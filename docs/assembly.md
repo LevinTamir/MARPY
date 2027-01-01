@@ -172,6 +172,6 @@ Mount the electronic components onto the base plate. Wiring is covered in the [W
 Next steps:
 
 1. **[Wiring Guide](wiring.md)** - Connect all the electrical components
-2. **[Firmware Setup](firmware-setup.md)** - Flash the firmware onto the ESP32
-3. **[PC Setup](ros2-setup.md)** - Install ROS 2 and build the workspace
-4. **[First Drive](first-drive.md)** - Start driving!
+2. **[PC Setup](ros2-setup.md)** - Install ROS 2 and build the workspace
+3. **[Choose Your Connection](connect.md)** - USB dongle or WiFi
+4. Flash the firmware and start driving, with the [USB Dongle guide](dongle.md) or with [Firmware Setup](firmware-setup.md) and [First Drive](first-drive.md)
