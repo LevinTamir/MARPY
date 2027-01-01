@@ -2,7 +2,7 @@ name: CI
 
 on:
   push:
-    branches: [main]
+    branches: [main, dev]
   pull_request:
 
 jobs:
@@ -54,3 +54,5 @@ jobs:
           ros2 launch marpy_description gazebo.launch.py --show-args
           ros2 launch marpy_bringup sim.launch.py --show-args
           ros2 launch marpy_bringup real.launch.py --show-args
+          ros2 launch marpy_dongle dongle.launch.py --show-args
+          ros2 launch marpy_bringup marpy.launch.py --show-args

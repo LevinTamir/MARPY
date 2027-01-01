@@ -1,12 +1,17 @@
 # Assembly Instructions
 
-Step-by-step guide to physically build your MARPY robot. Once assembled, continue to the [Wiring Guide](wiring.md) to connect everything electrically.
+Step-by-step guide to physically build your MARPY robot. In this guide you only mount the parts. You connect the wires afterwards, in the [Wiring Guide](wiring.md).
+
+Each step starts with a table of the hardware it uses, followed by photos of the result.
 
 ## What You'll Need
 
 - All parts from the [Bill of Materials](bom.md)
 - 3D printed parts (Download the STLs from [MakerWorld](https://makerworld.com/en/models/2655868-marpy#profileId-2936800))
 - Basic tools: screwdriver, hex key (Allen wrench)
+
+> [!TIP]
+> Screws that go into printed plastic strip the hole easily. Tighten them until they are snug and then stop.
 
 <img src="images/marpy_parts.jpeg" height="350" alt="All parts laid out"/>
 
@@ -167,5 +172,6 @@ Mount the electronic components onto the base plate. Wiring is covered in the [W
 Next steps:
 
 1. **[Wiring Guide](wiring.md)** - Connect all the electrical components
-2. **[Firmware Setup](firmware-setup.md)** - Flash micro-ROS onto the ESP32
-3. **[ROS2 Setup](ros2-setup.md)** - Start driving!
+2. **[Firmware Setup](firmware-setup.md)** - Flash the firmware onto the ESP32
+3. **[PC Setup](ros2-setup.md)** - Install ROS 2 and build the workspace
+4. **[First Drive](first-drive.md)** - Start driving!
